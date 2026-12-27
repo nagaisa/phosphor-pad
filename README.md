@@ -95,7 +95,7 @@ A new deck starts plain and dark. This is the same deck in that look and five ot
 
 | | |
 |---|---|
-| ![Plain Dark](docs/images/plain-dark.webp) Plain Dark (the default) | ![P1 Green](docs/images/p1-green.webp) P1 Green |
+| ![Plain Dark with borders around the keys](docs/images/plain-dark.webp) Plain Dark (the default), here with key borders turned on | ![P1 Green](docs/images/p1-green.webp) P1 Green |
 | ![Mono Dots](docs/images/mono-dots.webp) Mono Dots | ![Sunset Drive](docs/images/sunset-drive.webp) Sunset Drive |
 | ![Hologram](docs/images/hologram.webp) Hologram | ![Studio](docs/images/studio.webp) Studio |
 
