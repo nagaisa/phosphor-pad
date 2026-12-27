@@ -184,7 +184,7 @@ After changing `web/`, reload the deck. After changing Rust code, build again an
 
 ## AI use / slopcode warning
 
-some of Phosphor's code, tests and documentation was written with AI (Claude,and some locally ran models), a fully human made version is in the works and will release when done
+lots of Phosphor's code, tests and documentation was written with AI (Claude,and some locally ran models), a fully human made version is in the works and will release when done
 
 ## Licence
 
