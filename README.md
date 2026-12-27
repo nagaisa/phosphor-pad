@@ -8,7 +8,7 @@ It's built from parts. What keys can do comes from **plugins**, and how the deck
 
 ![A deck in the Starship look: a clock, CPU and memory, a timer, a visualizer and keys for apps](docs/images/plain-dark.webp)
 
-[Will it work for me?](#will-it-work-for-me) · [Quick start](#quick-start) · [Build your deck](#build-your-deck) · [Make it yours](#make-it-yours) · [Plugins](#plugins) · [Theme packs](#theme-packs) · [Docs](#docs) · [Bugs and ideas](#bugs-and-ideas)
+[Will it work for me?](#will-it-work-for-me) · [Quick start](#quick-start) · [Build your deck](#build-your-deck) · [Make it yours](#make-it-yours) · [Plugins](#plugins) · [Theme packs](#theme-packs) · [Docs](#docs) · [Planned features](#planned-features) · [Bugs and ideas](#bugs-and-ideas)
 
 ## What you get
 
@@ -148,6 +148,12 @@ A theme pack holds looks and the styles they're made of, such as key shapes, bac
 | [What works on which system](docs/SYSTEMS.md) | desktops, distributions, and the tools some features need |
 | [Writing plugins](docs/PLUGINS.md) | the format, the messages and the Rust SDK |
 | [Making theme packs](docs/THEMEPACKS.md) | looks, styles, boot screens and alerts |
+
+## Planned features
+
+- **Home Assistant integration:** control lights, switches and scenes from the deck, and show sensors on keys.
+
+This is what's planned, not a promise of when. Missing something? [Request a feature](../../issues/new?template=feature_request.yml).
 
 ## Bugs and ideas
 
