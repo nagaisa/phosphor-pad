@@ -6,7 +6,7 @@ Run Phosphor on your computer, open its address on another device, and you have 
 
 It's built from parts. What keys can do comes from **plugins**, and how the deck looks comes from **theme packs**. Keep the ones you want, change them, or make your own.
 
-![A deck in the Starship look: a clock, CPU and memory, a timer, a visualizer and keys for apps](docs/images/starship.webp)
+![A deck in the Starship look: a clock, CPU and memory, a timer, a visualizer and keys for apps](docs/images/plain-dark.webp)
 
 [Will it work for me?](#will-it-work-for-me) · [Quick start](#quick-start) · [Build your deck](#build-your-deck) · [Make it yours](#make-it-yours) · [Plugins](#plugins) · [Theme packs](#theme-packs) · [Docs](#docs) · [Bugs and ideas](#bugs-and-ideas)
 
