@@ -227,7 +227,7 @@ pub fn router(app: Arc<App>) -> Router {
 }
 
 async fn status(State(app): State<Arc<App>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, headers: HeaderMap) -> ApiResult {
-    ok(json!({"authed": authed(&app, &headers, &addr), "version": env!("CARGO_PKG_VERSION")}))
+    ok(json!({"authed": authed(&app, &headers, &addr), "version": env!("CARGO_PKG_VERSION"), "port": app.port}))
 }
 
 async fn login(State(app): State<Arc<App>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, Json(body): Json<Value>) -> ApiResult {

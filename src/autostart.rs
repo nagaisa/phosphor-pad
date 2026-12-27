@@ -33,6 +33,31 @@ fn unit(exe: &str, cwd: &str, args: &[String]) -> String {
              [Install]\nWantedBy={TARGET}\n", cwd.replace('%', "%%"), cmd.join(" "))
 }
 
+/// The words of a unit file's ExecStart, as `unit` wrote them.
+fn words(unit: &str) -> Vec<String> {
+    let line = unit.lines().find_map(|l| l.strip_prefix("ExecStart=")).unwrap_or("");
+    let (mut out, mut word, mut quoted) = (vec![], None::<String>, false);
+    let mut it = line.chars().peekable();
+    while let Some(c) = it.next() {
+        match c {
+            '"' => { quoted = !quoted; word.get_or_insert_default(); }
+            ' ' if !quoted => out.extend(word.take()),
+            '\\' => word.get_or_insert_default().extend(it.next()),
+            '%' | '$' => { it.next_if_eq(&c); word.get_or_insert_default().push(c); }
+            _ => word.get_or_insert_default().push(c),
+        }
+    }
+    out.extend(word);
+    out
+}
+
+/// The data folder and port of the copy that starts at login, if there is one.
+pub fn service_options() -> Option<(PathBuf, Option<u16>)> {
+    let words = words(&std::fs::read_to_string(dir().ok()?.join("phosphor.service")).ok()?);
+    let after = |name: &str| words.iter().position(|w| w == name).and_then(|i| words.get(i + 1));
+    Some((after("--data")?.into(), after("--port").and_then(|p| p.parse().ok())))
+}
+
 pub fn status() -> Value {
     let on = dir().is_ok_and(|d| d.join(format!("{TARGET}.wants/phosphor.service")).symlink_metadata().is_ok());
     json!({"supported": supported(), "enabled": on, "service": std::env::var_os("INVOCATION_ID").is_some() && std::env::var_os("PHOSPHOR_TERMINAL").is_none() && std::os::unix::process::parent_id() == systemd_pid().unwrap_or(1)})
@@ -82,5 +107,12 @@ mod tests {
     fn unit_quotes_odd_paths() {
         let u = super::unit("/home/a b/100%/phosphor", "/home/a b", &["--data".into(), "/x/$y".into()]);
         assert!(u.contains("ExecStart=\"/home/a b/100%%/phosphor\" \"--data\" \"/x/$$y\"\n"), "{u}");
+    }
+    #[test]
+    fn words_undo_the_quoting() {
+        let args = ["--data".to_string(), r#"/x/$y "z" \\ 5%"#.into(), "--port".into(), "7431".into()];
+        let w = super::words(&super::unit("/a b/phosphor", "/", &args));
+        assert_eq!(w[0], "/a b/phosphor");
+        assert_eq!(w[1..], args);
     }
 }

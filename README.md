@@ -72,10 +72,10 @@ cargo build --release
 Once it's running:
 
 1. **On the host computer,** open <http://localhost:7430>. A short guide helps you pick a look, add ready-made layouts and choose plugins.
-2. **On a phone or tablet** on the same network, scan the QR code the guide shows, or type the address from the terminal. Then enter the **PIN**, which is shown in both places.
+2. **On a phone or tablet** on the same network, scan the QR code the guide shows, or type the address from the terminal. Then enter the **PIN**, which is shown in both places, and later in **Settings → Connect** on the host computer.
 3. **Add it to the home screen** if you like, so it opens like an app.
 
-In the terminal, **Ctrl+C** stops Phosphor and **Ctrl+R** restarts it. To have it always there, turn on **Settings → Device → Start Phosphor when you log in**.
+In the terminal, **Ctrl+C** stops Phosphor and **Ctrl+R** restarts it. To have it always there, turn on **Settings → Device → Start Phosphor when you log in**. It then has no terminal, so look up the PIN at <http://localhost:7430> under **Settings → Connect**, or run `./target/release/phosphor --pin`.
 
 > [!WARNING]
 > Anyone with the PIN can press your keys, and keys can run commands on your computer. Use Phosphor on a network you trust, and don't open its port to the internet.

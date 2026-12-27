@@ -101,15 +101,20 @@ Most come from [theme packs](../README.md#theme-packs). If you turn off the pack
 | `--plugins` | found automatically | folder with the plugins that come with Phosphor |
 | `--themepacks` | found automatically | folder with the theme packs that come with Phosphor |
 | `--web` | found automatically | folder with the web app |
+| `--pin` | | shows the PIN and stops, without starting anything |
 | `--debug` | off | verbose logs (or set `RUST_LOG`) |
 
 **Stopping and restarting:** in the terminal, **Ctrl+C** stops Phosphor and **Ctrl+R** restarts it with the same options (and the new version, after a rebuild). Decks reconnect by themselves. You can also restart from the deck, with a **Restart Phosphor** key or the button in Settings → Device, where you set how long it pauses in between (10 seconds unless changed).
 
-**PIN:** other devices need it once. The host computer itself doesn't.
+**PIN:** other devices need it once. The host computer itself doesn't, unless you turn that off in Settings → Security. To see the PIN, use any of these on the host computer:
+
+- Open <http://localhost:7430>, then **Settings → Connect** (or Security).
+- Run `./target/release/phosphor --pin` in Phosphor's folder. It shows the PIN of the copy that starts at login if there is one, or else of the `data` folder you're in. Add `--data` for another folder.
+- Look in the terminal, if Phosphor runs in one.
 
 **Media control** uses MPRIS over D-Bus, so it works with any player that supports it.
 
-**Start at login:** Settings → Device → Start Phosphor when you log in. Needs systemd, and a desktop that starts `graphical-session.target` (Plasma and GNOME do). This sets up a systemd user service (`~/.config/systemd/user/phosphor.service`) with the options Phosphor is running with now; it restarts after a crash. Control it with `systemctl --user stop|start|status phosphor`.
+**Start at login:** Settings → Device → Start Phosphor when you log in. Needs systemd, and a desktop that starts `graphical-session.target` (Plasma and GNOME do). This sets up a systemd user service (`~/.config/systemd/user/phosphor.service`) with the options Phosphor is running with now; it restarts after a crash. Control it with `systemctl --user stop|start|status phosphor`. No terminal shows the PIN then: see **PIN** above.
 
 **Idle screen:** Settings → Device. A moving clock (plain, over falling code, or over the visualizer) with weather and the song playing, after 1 to 30 minutes without a touch. Set per device.
 

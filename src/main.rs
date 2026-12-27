@@ -84,12 +84,15 @@ struct Args {
     /// Port to listen on
     #[arg(long, default_value_t = 7430)]
     port: u16,
+    /// Show the PIN and stop, without starting anything. For the copy that starts when you log in, or --data
+    #[arg(long)]
+    pin: bool,
     /// Address to listen on
     #[arg(long, default_value = "0.0.0.0")]
     host: String,
     /// Folder for settings, plugins and images (default ./data)
-    #[arg(long, default_value = "data")]
-    data: PathBuf,
+    #[arg(long)]
+    data: Option<PathBuf>,
     /// Folder with the web app (default: ./web next to the program or source)
     #[arg(long)]
     web: Option<PathBuf>,
@@ -116,10 +119,32 @@ fn find(arg: Option<PathBuf>, name: &str, has: impl Fn(&Path) -> bool) -> PathBu
         .find(|p| has(p)).unwrap_or_else(|| name.into())
 }
 
+/// `--pin`: the PIN, read from the settings file. As a service there's no terminal that shows it.
+fn show_pin(args: &Args) -> anyhow::Result<()> {
+    use anyhow::Context;
+    let service = if args.data.is_none() { autostart::service_options() } else { None };
+    let data = args.data.clone().or_else(|| service.as_ref().map(|(d, _)| d.clone())).unwrap_or_else(|| "data".into());
+    let file = data.join("config.json");
+    let text = std::fs::read_to_string(&file)
+        .with_context(|| format!("can't read {} (say where Phosphor keeps its settings with --data)", file.display()))?;
+    let config: serde_json::Value = serde_json::from_str(&text).with_context(|| format!("can't understand {}", file.display()))?;
+    match config["auth"]["pin"].as_str().filter(|p| !p.is_empty()) {
+        Some(pin) => println!("PIN   {pin}"),
+        None => println!("PIN   none set: any device on your network can use the deck"),
+    }
+    println!("Deck  http://localhost:{}", service.and_then(|(_, p)| p).unwrap_or(args.port));
+    println!("Data  {}", data.display());
+    Ok(())
+}
+
 fn main() -> anyhow::Result<()> {
+    let args = Args::parse();
+    if args.pin {
+        return show_pin(&args);
+    }
     console::init();
     let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
-    let result = rt.block_on(run());
+    let result = rt.block_on(run(args));
     drop(rt); // stops programs still running (kill_on_drop), also before starting again
     if let Err(e) = result {
         console::restore();
@@ -128,13 +153,12 @@ fn main() -> anyhow::Result<()> {
     console::end()
 }
 
-async fn run() -> anyhow::Result<()> {
-    let args = Args::parse();
+async fn run(args: Args) -> anyhow::Result<()> {
     debuglog::init(args.debug);
     // one TLS library for everything (the secure address, Twitch events): pick it before anything asks
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 
-    let data_dir = args.data.clone();
+    let data_dir = args.data.clone().unwrap_or_else(|| "data".into());
     let store = Store::load(&data_dir)?;
     let web_dir = find(args.web, "web", |p| p.join("index.html").is_file());
     let http = reqwest::Client::builder()

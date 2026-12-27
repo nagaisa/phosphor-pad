@@ -103,12 +103,16 @@ function showLogin(note = '') {
   const press = (k) => { err.textContent = ''; if (k === 'del') pin = pin.slice(0, -1); else if (k === 'ok') { submit(); return; } else if (pin.length < 12) pin += k; paint(); };
   const onKey = (e) => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); else if (e.key === 'Enter') press('ok'); };
   document.addEventListener('keydown', onKey);
+  // where to find it: with Phosphor running in the background, no terminal shows it
+  const where = h('p.help', { style: { marginTop: '14px' } });
+  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) where.append('To see it, run ', h('code', {}, './target/release/phosphor --pin'), ' in Phosphor’s folder.');
+  else api('GET', '/api/status').then((s) => where.append('To see it there, open ', h('code', {}, `http://localhost:${s.port}`), ' and go to Settings → Connect.')).catch(() => {});
   const card = h('div.pin-card', {},
-    h('div.mark', { html: logo(36) }), h('h1', {}, 'Phosphor'), h('p.dim', {}, 'Enter the PIN shown on the host computer.'),
+    h('div.mark', { html: logo(36) }), h('h1', {}, 'Phosphor'), h('p.dim', {}, 'Enter the PIN from the host computer.'),
     dots, err,
     h('div.pin-pad', {}, ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map((k) => h(`button.pk${k === 'ok' ? '.ok' : ''}`, {
       type: 'button', onClick: () => press(k), 'aria-label': k === 'del' ? 'Delete' : k === 'ok' ? 'Unlock' : k,
-    }, k === 'del' ? icon('chevron-left', 22) : k === 'ok' ? icon('check', 22) : k))));
+    }, k === 'del' ? icon('chevron-left', 22) : k === 'ok' ? icon('check', 22) : k))), where);
   paint();
   app.replaceChildren(h('div.center', {}, card));
 }

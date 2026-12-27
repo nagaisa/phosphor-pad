@@ -913,7 +913,8 @@ export function autostartField() {
   const body = h('div', {}, h('p.dim', {}, 'Checking…'));
   const draw = (s) => body.replaceChildren(s.supported
     ? field({ key: 'autostart', label: 'Start Phosphor when you log in', type: 'toggle',
-      help: s.service ? 'Phosphor is running in the background now.' : s.enabled ? 'From the next login it runs in the background, and restarts if it crashes. The copy running now isn’t affected.' : 'Runs in the background without a terminal, and restarts if it crashes.' },
+      help: (s.service ? 'Phosphor is running in the background now.' : s.enabled ? 'From the next login it runs in the background, and restarts if it crashes. The copy running now isn’t affected.' : 'Runs in the background without a terminal, and restarts if it crashes.')
+        + (S.security.pinSet ? ` For the PIN, open http://localhost:${S.server.port} on the host computer, then Settings → Connect.` : '') },
     s.enabled, async (v) => { try { draw(await api('PUT', '/api/autostart', { enabled: v })); toast(v ? 'Phosphor will start when you log in' : 'Phosphor won’t start by itself', 'success'); } catch (err) { toast(err.message, 'error'); draw(s); } })
     : h('p.dim', {}, 'This needs Linux with systemd.'));
   api('GET', '/api/autostart').then(draw).catch((err) => body.replaceChildren(h('p.dim', {}, err.message)));
@@ -1025,11 +1026,14 @@ function secureBlock(copy) {
 function securityView(again) {
   const sec = S.security;
   const pin = h('input.in.mono', { inputmode: 'numeric', maxlength: 12, placeholder: '4–12 digits', autocomplete: 'off' });
+  const now = h('p.dim');
+  if (sec.pinSet && S.server.isLocal) api('GET', '/api/security/pin').then((r) => now.replaceChildren('PIN now: ', h('b.pin.mono', {}, r.pin))).catch(() => {});
   const save = async (body, msg) => {
     try { const r = await api('PUT', '/api/security', body); S.security = r.security; toast(msg, 'success'); again(); } catch (err) { toast(err.message, 'error'); }
   };
   return h('div', {},
     block('PIN', 'Anyone who can open the deck can run its actions on the host computer. Changing the PIN signs out every other device.',
+      sec.pinSet && S.server.isLocal ? now : null,
       h('div.row', {}, pin, btn(sec.pinSet ? 'Change PIN' : 'Set PIN', () => save({ pin: pin.value.trim() }, 'PIN saved'), { cls: 'primary' })),
       sec.pinSet ? btn('Remove PIN', async () => {
         if (await confirmDialog('Remove the PIN?', 'Any device on your network will be able to use the deck.', { ok: 'Remove' })) save({ pin: '' }, 'PIN removed');
