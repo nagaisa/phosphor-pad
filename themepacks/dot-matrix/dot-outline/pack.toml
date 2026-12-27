@@ -1,0 +1,43 @@
+id = "dot-outline"
+name = "Dot Outline"
+group = "Dot matrix"
+version = "1.0.0"
+author = "Phosphor"
+description = "Keys drawn in dotted lines on a dot grid, red for what is on"
+order = 403
+
+[styles]
+# Settings → Look → Keys → Style
+keyStyle = [
+  { value = "dotted", label = "Dotted" },
+]
+
+[[looks]]
+name = "Dot Outline"
+description = "Keys drawn in dotted lines on a dot grid, red for what is on"
+swatch = "#ff2a1f"
+[looks.theme]
+accent = "#e8e8e8"
+accent2 = "#ff2a1f"
+textColor = "#f2f2f2"
+keyColor = "#000000"
+background = "#000000"
+frame = "none"
+keyStyle = "dotted"
+press = "flash"
+bgStyle = "dots"
+scanlines = 0
+glow = 10
+curvature = false
+flicker = false
+mask = "none"
+artStyle = "mono"
+titleFont = "mono"
+numberFont = "mono"
+radius = 14
+gap = 12
+readout = "dotmatrix"
+faderStyle = "dots"
+strips = "press"
+bootStyle = "dots"
+pressFx = "ripple"

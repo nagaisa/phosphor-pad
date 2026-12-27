@@ -1,0 +1,27 @@
+id = "synth"
+name = "Synth"
+group = "Neon & retro"
+version = "1.0.0"
+author = "Phosphor"
+description = "Magenta blocks, colour art"
+order = 301
+
+[[looks]]
+name = "Synth"
+description = "Magenta blocks, colour art"
+swatch = "#ff4fd8"
+[looks.theme]
+accent = "#ff4fd8"
+keyColor = "#16051a"
+background = "#07020a"
+frame = "monitor"
+frameSize = 18
+keyStyle = "block"
+press = "sink"
+bgStyle = "ambient"
+scanlines = 40
+glow = 60
+artStyle = "color"
+titleFont = "sans"
+radius = 6
+faderStyle = "smooth"

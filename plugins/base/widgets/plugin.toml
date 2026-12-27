@@ -1,0 +1,8 @@
+id = "widgets"
+name = "Widgets"
+version = "0.1.0"
+description = "Live keys: clock, computer stats, counter and stopwatch."
+author = "Phosphor"
+category = "Widgets"
+command = ["phosphor-widgets"]  # built from src/ by cargo
+order = 70  # its place in lists

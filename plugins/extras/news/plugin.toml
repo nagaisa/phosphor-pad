@@ -1,0 +1,8 @@
+id = "news"
+name = "News & RSS"
+version = "0.1.0"
+description = "Headlines from RSS and Atom feeds (news sites, blogs, YouTube channels, subreddits, release notes) on a key, with alerts for new ones."
+author = "Phosphor"
+category = "Widgets"
+command = ["phosphor-news"]  # built from src/ by cargo
+order = 250  # its place in lists

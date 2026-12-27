@@ -1,0 +1,28 @@
+id = "clean"
+name = "Clean"
+group = "Classic"
+version = "1.0.0"
+author = "Phosphor"
+description = "No CRT effects, crisp text"
+order = 105
+
+[[looks]]
+name = "Clean"
+description = "No CRT effects, crisp text"
+swatch = "#9dff8a"
+[looks.theme]
+accent = "#9dff8a"
+keyColor = "#0a120a"
+background = "#050805"
+frame = "none"
+keyStyle = "plain"
+press = "invert"
+bgStyle = "solid"
+scanlines = 0
+glow = 0
+curvature = false
+flicker = false
+artStyle = "tint"
+titleFont = "mono"
+radius = 3
+offlineStyle = "simple"

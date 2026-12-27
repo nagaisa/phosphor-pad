@@ -1,0 +1,50 @@
+id = "lights"
+name = "Govee Lights"
+version = "0.1.0"
+description = "Govee lights on your network: power, brightness, colour, gradients and the music cover's colours along the light, and Music Mirror, which shows what's playing on the light like the Audio Visualizer. Turn on LAN Control for each light in the Govee Home app."
+author = "Phosphor"
+category = "Lights"
+command = ["phosphor-lights"]  # built from src/ by cargo
+order = 270  # its place in lists
+
+# Settings → Plugins → Govee Lights
+[[settings]]
+key = "lights"
+label = "Lights"
+type = "text"
+default = ""
+placeholder = "Every light found"
+help = "Leave empty to use every Govee light with LAN Control on. Or list addresses, e.g. 192.168.1.50, to use only those."
+
+[[settings]]
+key = "segments"
+label = "Segments"
+type = "number"
+default = 10
+min = 1
+max = 255
+help = "How many separately lit parts the light has. The segment test (Settings → Debugging → Govee lights) shows them one at a time to count."
+
+[[settings]]
+key = "flip"
+label = "Segments count from the top"
+type = "toggle"
+default = false
+help = "Turn on if what should be at the bottom of the light shows at the top."
+
+[[settings]]
+key = "blend"
+label = "Blend between segments"
+type = "toggle"
+default = false
+help = "Lets the light smooth the colours between segments, if it can."
+
+[[settings]]
+key = "rate"
+label = "Updates a second"
+type = "range"
+min = 5
+max = 60
+step = 5
+default = 30
+help = "Most frames sent to the light each second. Lower it if the light stutters or falls behind."

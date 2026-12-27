@@ -1,0 +1,30 @@
+id = "blueprint"
+name = "Blueprint"
+group = "Neon & retro"
+version = "1.0.0"
+author = "Phosphor"
+description = "White lines on drafting blue, no glass"
+order = 307
+
+[[looks]]
+name = "Blueprint"
+description = "White lines on drafting blue, no glass"
+swatch = "#dfefff"
+[looks.theme]
+accent = "#dfefff"
+accent2 = "#ffd75e"
+textColor = "#ffffff"
+keyColor = "#0d2c5c"
+background = "#0a2350"
+frame = "terminal"
+keyStyle = "notch"
+press = "invert"
+bgStyle = "grid"
+scanlines = 0
+glow = 10
+curvature = false
+artStyle = "tint"
+titleFont = "typewriter"
+numberFont = "narrow"
+radius = 0
+offlineColor = "theme"

@@ -1,0 +1,14 @@
+[package]
+name = "phosphor-autolayout"
+description = "Auto Layouts plugin for Phosphor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+phosphor-sdk = { workspace = true }
+anyhow.workspace = true
+parking_lot.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+zbus.workspace = true

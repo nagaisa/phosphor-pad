@@ -1,0 +1,26 @@
+id = "p3-amber"
+name = "P3 Amber"
+group = "Classic"
+version = "1.0.0"
+author = "Phosphor"
+description = "Warm amber monitor, double borders"
+order = 103
+
+[[looks]]
+name = "P3 Amber"
+description = "Warm amber monitor, double borders"
+swatch = "#ffb000"
+[looks.theme]
+accent = "#ffb000"
+keyColor = "#120a00"
+background = "#060300"
+frame = "monitor"
+frameSize = 24
+keyStyle = "double"
+press = "invert"
+bgStyle = "solid"
+scanlines = 45
+glow = 65
+artStyle = "dither"
+titleFont = "mono"
+radius = 2

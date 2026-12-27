@@ -1,0 +1,44 @@
+id = "discord"
+name = "Discord"
+version = "0.1.0"
+description = "Mute and deafen in Discord or Vesktop from your deck. With the Discord app, keys turn red to match and a light shows while you're speaking."
+author = "Phosphor"
+category = "Discord"
+command = ["phosphor-discord"]  # built from src/ by cargo
+order = 160  # its place in lists
+
+# Settings → Plugins → Discord
+[[settings]]
+key = "client"
+label = "Discord client"
+type = "select"
+default = "auto"
+options = [
+  { value = "auto", label = "Automatic (Vesktop if it's running)" },
+  { value = "vesktop", label = "Vesktop" },
+  { value = "discord", label = "Discord app" },
+]
+help = "Vesktop needs no setup below. The Discord app needs the Client ID and Secret."
+
+[[settings]]
+key = "vesktop_port"
+label = "Vesktop live status port"
+type = "number"
+default = 9223
+min = 0
+max = 65535
+help = "To show muted / deafened / speaking with Vesktop, start Vesktop with --remote-debugging-port=9223 (same number as here). Phosphor then reads Vesktop's state through that port; without it, Vesktop keys work but don't light up. Note: while that port is open, programs on the host computer can control Vesktop. 0 = off."
+
+[[settings]]
+key = "client_id"
+label = "Client ID (Discord app only)"
+type = "text"
+default = ""
+help = "Not needed for Vesktop. The Discord app needs an app of your own to allow voice control: go to discord.com/developers/applications → New Application, then open OAuth2 and copy the Client ID (a long number)."
+
+[[settings]]
+key = "client_secret"
+label = "Client Secret (Discord app only)"
+type = "password"
+default = ""
+help = "Same OAuth2 page: Client Secret → Reset Secret, then copy it (32 characters; not the bot token from the Bot page). Also add http://localhost under Redirects and click Save Changes. Discord then asks you to Authorize once; after that it's remembered. If you close that window, press a Discord key to ask again."

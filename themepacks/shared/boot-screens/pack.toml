@@ -1,0 +1,32 @@
+id = "boot-screens"
+name = "Shared boot screens"
+group = "Shared styles"
+version = "1.0.0"
+author = "Phosphor"
+description = "Boot screens that several looks use"
+order = 6
+
+[styles]
+# Behaviour → Boot style
+bootStyle = [
+  { value = "lamps", label = "Lamp panel" },
+  { value = "signal", label = "Signal lock" },
+  { value = "vhs", label = "VHS tape" },
+  { value = "arcade", label = "Arcade" },
+]
+
+# "Match the look": the looks this boot screen or alert suits. The lowest order that fits wins.
+[[match]]
+boot = "lamps"
+order = 40
+when = [{ keyStyle = "bevel" }, { frame = "rack" }]
+
+[[match]]
+boot = "signal"
+order = 170
+when = [{ pressFx = "glitch" }, { grain = { min = 40 } }]
+
+[[match]]
+boot = "vhs"
+order = 30
+when = [{ fringe = { min = 30 } }]

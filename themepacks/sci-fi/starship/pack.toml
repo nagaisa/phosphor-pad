@@ -1,0 +1,33 @@
+id = "starship"
+name = "Starship"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Cyan heads-up display over drifting stars"
+order = 206
+
+[[looks]]
+name = "Starship"
+description = "Cyan heads-up display over drifting stars"
+swatch = "#58e6ff"
+[looks.theme]
+accent = "#58e6ff"
+accent2 = "#ffb347"
+keyColor = "#031018"
+background = "#01050a"
+frame = "hud"
+frameSize = 26
+keyStyle = "hud"
+press = "flash"
+bgStyle = "stars"
+scanlines = 15
+glow = 60
+artStyle = "tint"
+titleFont = "narrow"
+numberFont = "condensed"
+radius = 0
+gap = 10
+bootStyle = "hud"
+pressFx = "lock"
+offlineStyle = "caution"
+offlineColor = "theme"

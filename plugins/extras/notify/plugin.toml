@@ -1,0 +1,39 @@
+id = "notify"
+name = "Notifications"
+version = "0.1.0"
+description = "The last desktop notification, on the status line or a key (Linux). Only listens once you use it."
+author = "Phosphor"
+category = "System"
+command = ["phosphor-notify"]  # built from src/ by cargo
+order = 120  # its place in lists
+
+# Settings → Plugins → Notifications
+[[settings]]
+key = "show_body"
+label = "Show the message text"
+type = "toggle"
+default = false
+help = "Off shows just the app and title (e.g. \"Discord: Sam\"). Turn on to see the message too. Think twice if your deck is on stream."
+
+[[settings]]
+key = "timeout"
+label = "Clear after"
+type = "select"
+default = "60"
+options = [
+  { value = "10", label = "10 seconds" },
+  { value = "30", label = "30 seconds" },
+  { value = "60", label = "1 minute" },
+  { value = "300", label = "5 minutes" },
+  { value = "900", label = "15 minutes" },
+  { value = "3600", label = "1 hour" },
+  { value = "0", label = "Never (keep until the next one)" },
+]
+help = "How long a notification stays on the status line and the Last Notification key."
+
+[[settings]]
+key = "ignore"
+label = "Ignore apps"
+type = "text"
+placeholder = "e.g. spotify, kdeconnect"
+help = "Comma-separated parts of app names to skip."

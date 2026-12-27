@@ -1,0 +1,30 @@
+id = "media"
+name = "Media"
+version = "0.1.0"
+description = "Now playing with cover art, play/pause, skip and seek for Spotify, browsers, VLC and any MPRIS player (Linux)."
+author = "Phosphor"
+category = "Media"
+command = ["phosphor-media"]  # built from src/ by cargo
+order = 30  # its place in lists
+
+# Settings → Plugins → Media
+[[settings]]
+key = "cover_lookup"
+label = "Find missing cover art online"
+type = "toggle"
+default = true
+help = "Only when a player reports no artwork at all (e.g. YouTube Music in Firefox), search iTunes and Deezer for it. Only the song title and artist are sent; results are remembered."
+
+[[settings]]
+key = "twitch_lookup"
+label = "Twitch stream details"
+type = "toggle"
+default = true
+help = "For a Twitch stream playing in a browser, ask Twitch for the streamer's profile picture, the stream's title and category, and when it went live, so the keys can show how long they've been live. Only the channel name is sent; no sign-in needed."
+
+[[settings]]
+key = "prefer_music"
+label = "Music first"
+type = "toggle"
+default = true
+help = "While music plays (Spotify, YouTube Music, a music app, or a track with an album), a Twitch stream, live video or call playing at the same time doesn't take over the media keys. Off: whatever started playing last."

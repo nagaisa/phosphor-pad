@@ -1,0 +1,52 @@
+/* a CRT monitor: plastic bezel, dark curved glass, a power light */
+[data-keys="double"] .key:not(.blank) { box-shadow: inset 0 0 0 1px var(--edge), inset 0 0 0 3px var(--kbg), inset 0 0 0 4px var(--edge), 0 0 calc(var(--glow) * 14px) -4px var(--halo); }
+[data-keys="block"] .key:not(.blank) { background: color-mix(in srgb, var(--kfg) 16%, var(--kbg)); box-shadow: 0 0 calc(var(--glow) * 16px) -5px var(--halo); }
+[data-keys="bracket"] .key:not(.blank) { box-shadow: none; background: color-mix(in srgb, var(--kbg) 60%, transparent); }
+[data-keys="bracket"] .key:not(.blank)::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  border-left: 2px solid var(--edge); border-right: 2px solid var(--edge);
+  background: linear-gradient(var(--edge), var(--edge)) 0 0 / 16% 2px no-repeat, linear-gradient(var(--edge), var(--edge)) 100% 0 / 16% 2px no-repeat,
+              linear-gradient(var(--edge), var(--edge)) 0 100% / 16% 2px no-repeat, linear-gradient(var(--edge), var(--edge)) 100% 100% / 16% 2px no-repeat;
+  filter: drop-shadow(0 0 calc(var(--glow) * 4px) var(--halo)); }
+[data-keys="block"] .key.blank, [data-keys="bracket"] .key.blank { box-shadow: none; }
+[data-keys="bracket"] .cell { box-shadow: none; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1.5px) center / 100% 100% no-repeat; }
+/* Bevel: raised buttons that press in */
+[data-keys="bevel"] .key:not(.blank):not(.down) { background: linear-gradient(180deg, color-mix(in srgb, var(--kfg) 12%, var(--kbg)), var(--kbg) 70%); }
+[data-keys="bevel"] .key:not(.blank) { box-shadow: inset 2px 2px 0 color-mix(in srgb, var(--kfg) 32%, transparent), inset -2px -2px 0 rgba(0,0,0,.6),
+  inset 0 0 0 1px color-mix(in srgb, var(--kfg) 22%, #000), 0 3px 0 rgba(0,0,0,.55), 0 0 calc(var(--glow) * 12px) -5px var(--halo); }
+[data-keys="bevel"] .key.on:not(.blank) { box-shadow: inset 2px 2px 0 color-mix(in srgb, var(--kfg) 32%, transparent), inset -2px -2px 0 rgba(0,0,0,.6),
+  inset 0 0 0 2px var(--accent2), 0 3px 0 rgba(0,0,0,.55), 0 0 calc(6px + var(--glow) * 18px) -4px var(--accent2); }
+[data-keys="bevel"] .key.down:not(.blank) { transform: translateY(2px); box-shadow: inset -2px -2px 0 color-mix(in srgb, var(--kfg) 22%, transparent), inset 2px 2px 0 rgba(0,0,0,.6), inset 0 0 0 1px color-mix(in srgb, var(--kfg) 22%, #000); }
+/* Rack panel: brushed metal, four screws, the screen set in */
+.pk-mini.pk-bevel i { box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--pa) 45%, transparent), inset -1px -1px 0 rgba(0,0,0,.6); }
+.pk-mini.pk-bevel i.on { box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--pa) 45%, transparent), inset -1px -1px 0 rgba(0,0,0,.6), inset 0 0 0 2px var(--pa2); }
+.pk-mini.pk-bracket i { box-shadow: none; }
+.pk-mini.pk-bracket i.on { box-shadow: inset 0 0 0 2px var(--pa2); }
+.pk-mini.pk-block i { background: color-mix(in srgb, var(--pa) 16%, var(--pk)); }
+/* lit keys in the styles that draw their own edges */
+[data-keys="bracket"] .key.on:not(.blank), [data-keys="double"] .key.on:not(.blank) { --edge: var(--accent2); }
+[data-keys="block"] .key.on:not(.blank):not(.down) { background: color-mix(in srgb, var(--accent2) 22%, var(--kbg)); box-shadow: inset 0 0 0 2px var(--accent2), 0 0 calc(6px + var(--glow) * 16px) -5px var(--accent2); }
+/* Inset: windows set into the panel, like the readouts of an old instrument */
+[data-keys="inset"] .key:not(.blank):not(.down) { background: radial-gradient(120% 90% at 50% 40%, color-mix(in srgb, var(--kfg) 7%, var(--kbg)), color-mix(in srgb, var(--kbg) 70%, #000)); }
+[data-keys="inset"] .key:not(.blank) { box-shadow: inset 0 3px 7px rgba(0,0,0,.8), inset 0 0 0 1px rgba(0,0,0,.7), inset 0 -1px 0 color-mix(in srgb, var(--kfg) 10%, transparent),
+  0 1px 0 rgba(255,255,255,.07), 0 -1px 0 rgba(0,0,0,.5); }
+[data-keys="inset"] .key.on:not(.blank) { box-shadow: inset 0 3px 7px rgba(0,0,0,.8), inset 0 0 0 1px var(--accent2), inset 0 0 calc(var(--u, 72px) * .28) -6px var(--accent2),
+  0 1px 0 rgba(255,255,255,.07), 0 0 calc(var(--glow) * 12px) -6px var(--accent2); }
+[data-keys="inset"] .key.down:not(.blank) { box-shadow: inset 0 5px 10px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.7); }
+[data-keys="inset"] .cell, [data-keys="inset"] .key.blank { box-shadow: inset 0 2px 5px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.04); }
+.pk-mini.pk-inset i { box-shadow: inset 0 2px 4px rgba(0,0,0,.85); }
+.pk-mini.pk-inset i.on { box-shadow: inset 0 2px 4px rgba(0,0,0,.85), inset 0 0 0 1px var(--pa2); }
+/* Notched: two corners cut off, sci-fi panels */
+[data-keys="notch"] .key:not(.blank) { --n: calc(var(--u, 72px) * .17); --nc: var(--edge); border-radius: 0;
+  clip-path: polygon(var(--n) 0, 100% 0, 100% calc(100% - var(--n)), calc(100% - var(--n)) 100%, 0 100%, 0 var(--n)); }
+[data-keys="notch"] .key.half:not(.blank) { --n: calc(var(--u, 72px) * .11); }
+[data-keys="notch"] .key:not(.blank)::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  background: linear-gradient(to bottom right, transparent calc(50% - 1.2px), var(--nc) calc(50% - 1.2px) calc(50% + 1.2px), transparent calc(50% + 1.2px)) 0 0 / var(--n) var(--n) no-repeat, linear-gradient(to bottom right, transparent calc(50% - 1.2px), var(--nc) calc(50% - 1.2px) calc(50% + 1.2px), transparent calc(50% + 1.2px)) 100% 100% / var(--n) var(--n) no-repeat; }
+[data-keys="notch"] .key.on:not(.blank) { --nc: var(--accent2); }
+/* Round: circles and pills */
+[data-keys="pill"] :is(.key, .cell) { border-radius: calc(var(--u, 72px) * .5); }
+[data-keys="pill"] :is(.key, .cell).half { border-radius: calc(var(--u, 72px) * .25); }
+[data-keys="pill"] .key.unit:not(.half) :is(.k-corner, .k-badge) { right: 18%; top: 14%; }
+[data-keys="pill"] .key.unit:not(.half) :is(.k-led, .k-warn, .k-gest) { left: 18%; top: 14%; }
+/* HUD: corner brackets, ticks and a tag with the page name */
+.pk-mini.pk-pill i { border-radius: 999px; }
+.pk-mini.pk-notch i { clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }

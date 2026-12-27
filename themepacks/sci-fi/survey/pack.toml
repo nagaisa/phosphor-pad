@@ -1,0 +1,37 @@
+id = "survey"
+name = "Survey"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Contour lines and a green field display"
+order = 216
+
+[styles]
+# Phosphor → Background
+bgStyle = [
+  { value = "topo", label = "Contour lines" },
+]
+
+[[looks]]
+name = "Survey"
+description = "Contour lines and a green field display"
+swatch = "#8affc1"
+[looks.theme]
+accent = "#8affc1"
+accent2 = "#ffb347"
+keyColor = "#03140c"
+background = "#010a06"
+frame = "hud"
+frameSize = 20
+keyStyle = "bracket"
+press = "flash"
+bgStyle = "topo"
+scanlines = 25
+glow = 55
+artStyle = "mono"
+titleFont = "narrow"
+numberFont = "condensed"
+radius = 0
+gap = 10
+pressFx = "shock"
+faderStyle = "blocks"

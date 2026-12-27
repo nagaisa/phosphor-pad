@@ -1,0 +1,37 @@
+id = "vector"
+name = "Vector"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Thin bright lines that fade slowly"
+order = 214
+
+[styles]
+# Settings → Look → Keys → Style
+keyStyle = [
+  { value = "vector", label = "Vector" },
+]
+
+[[looks]]
+name = "Vector"
+description = "Thin bright lines that fade slowly"
+swatch = "#b8f3ff"
+[looks.theme]
+accent = "#b8f3ff"
+accent2 = "#ffffff"
+keyColor = "#000000"
+background = "#000000"
+frame = "none"
+keyStyle = "vector"
+press = "none"
+bgStyle = "solid"
+scanlines = 0
+glow = 85
+curvature = true
+artStyle = "mono"
+titleFont = "narrow"
+numberFont = "narrow"
+radius = 0
+gap = 12
+pressFx = "ripple"
+bootStyle = "arcade"

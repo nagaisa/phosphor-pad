@@ -1,0 +1,35 @@
+/* ───────── red alerts (alerts.js) ───────── */
+.off[data-color="red"] { --w: #ff3b30; --w2: #ff1a1a; background: rgb(20 0 0 / .6); }
+.off[data-color="red"] .off-bar i { background: repeating-linear-gradient(-45deg, #ff2a1a 0 var(--stripe), #120000 var(--stripe) calc(var(--stripe) * 2)); }
+.off[data-color="red"] .off-title { color: #fff; text-shadow: 0 0 18px #ff2a1a, 0 0 2px #ff2a1a; }
+.al-banner[data-color="red"] { --w: #ff3b30; background: #140000; animation: fade .18s, rb-pulse 1.4s ease-in-out infinite; }
+/* the screen pulses red: a slow, soft pulse (no fast flashing) */
+.al-redflash { position: fixed; inset: 0; display: grid; place-items: center; container-type: size; color: #fff; background: #200000; animation: rf-pulse 1.4s ease-in-out infinite; }
+.rf-panel { display: flex; flex-direction: column; align-items: center; gap: 2cqmin; max-width: min(92vw, 1000px); padding: 4cqmin; text-align: center; text-transform: uppercase; font-family: var(--mono); }
+.rf-kick { display: flex; gap: 18px; padding: 4px 14px; background: #fff; color: #b30000; font: 800 clamp(12px, 2.8cqmin, 20px) var(--mono); letter-spacing: .3em; }
+.rf-title { font: 900 clamp(34px, 13cqmin, 140px)/1 "Roboto Condensed", "Arial Narrow", Impact, sans-serif; letter-spacing: -.01em; overflow-wrap: anywhere; text-shadow: 0 4px 0 #500, 0 0 30px rgb(255 60 40 / .8); }
+.rf-title.long { font-size: clamp(26px, 8.5cqmin, 90px); }
+.rf-value { font: 900 clamp(22px, 7cqmin, 64px)/1 var(--mono); letter-spacing: .2em; padding: .15em .5em; border: 3px solid #fff; }
+.rf-sub { font: 700 clamp(13px, 3.2cqmin, 24px)/1.35 var(--mono); overflow-wrap: anywhere; }
+.rf-btn { margin-top: 2cqmin; padding: 12px 30px; border: 0; background: #fff; color: #b30000; font: 900 16px var(--mono); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+/* the edges glow red; taps go through to the deck except on the panel */
+.al-redframe { position: fixed; inset: 0; pointer-events: none; }
+.rr-glow { position: absolute; inset: 0; border: 6px solid #ff1a1a; box-shadow: inset 0 0 60px 10px rgb(255 20 20 / .55); animation: rr-pulse 1.4s ease-in-out infinite; }
+.rr-panel { pointer-events: auto; position: absolute; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+  width: max-content; max-width: calc(100vw - 40px); padding: 8px 10px 8px 8px; background: #140000; border: 2px solid #ff1a1a; color: #ff6a5a; font: 600 14px var(--mono); text-transform: uppercase;
+  box-shadow: 0 10px 30px -8px #000, 0 0 24px -4px rgb(255 20 20 / .7); animation: rise .3s; }
+.rr-tag { flex: none; padding: 3px 8px; background: #ff1a1a; color: #000; font-weight: 900; letter-spacing: .12em; box-shadow: inset 0 0 0 1px #ff1a1a; animation: rr-tag 1.4s steps(1) infinite; }
+.rr-text { display: flex; flex-direction: column; min-width: 0; }
+.rr-text b { color: #fff; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rr-text span { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; }
+.rr-more { opacity: .8; }
+.rr-panel button { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid #ff1a1a; background: none; color: #ff6a5a; font: 700 12px var(--mono); text-transform: uppercase; cursor: pointer; }
+/* title card */
+.rf-btn.rf-act { background: none; color: #fff; box-shadow: inset 0 0 0 2px #fff; }
+.al-pfp.pf-red { --pf: clamp(80px, 24cqmin, 210px); --pc: #ff1a1a; border-radius: 50%; padding: 4px; box-shadow: 0 0 24px #ff1a1a; }
+.al-pfp.pf-red > * { border-radius: 50%; }
+.rr-panel .al-pfp.pf-small { --pc: #ff1a1a; }
+@keyframes rb-pulse { 50% { background: #3a0000; } }
+@keyframes rf-pulse { 50% { background: #b30000; } }
+@keyframes rr-pulse { 50% { border-color: #5a0000; box-shadow: inset 0 0 18px 2px rgb(255 20 20 / .2); } }
+@keyframes rr-tag { 50% { background: #3a0000; color: #ff3b30; } }

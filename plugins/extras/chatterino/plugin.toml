@@ -1,0 +1,31 @@
+id = "chatterino"
+name = "Chatterino"
+version = "0.1.0"
+description = "Chat activity, the latest message, mentions and chat commands (like /marker or /slow 30) through Chatterino, with its own login. Needs Chatterino 2.5.2 or newer with plugins on, and a small plugin Phosphor installs."
+author = "Phosphor"
+category = "Streaming"
+command = ["phosphor-chatterino"]  # built from src/ by cargo
+order = 190  # its place in lists
+
+# Settings → Plugins → Chatterino
+[[settings]]
+key = "install"
+label = "Chatterino plugin"
+type = "button"
+from = "/p/chatterino/install"
+text = "Install or update"
+help = "Writes the Phosphor plugin into Chatterino's Plugins folder. Then in Chatterino: Settings → Plugins → turn plugins on and enable Phosphor, and restart Chatterino."
+
+[[settings]]
+key = "status"
+label = "Status"
+type = "link"
+from = "/p/chatterino/status"
+
+[[settings]]
+key = "program"
+label = "Chatterino program"
+type = "text"
+default = ""
+placeholder = "Found automatically"
+help = "What the Chatterino key starts when Chatterino isn't running. Empty: an AppImage in Applications or Downloads, then chatterino, then the Flatpak."

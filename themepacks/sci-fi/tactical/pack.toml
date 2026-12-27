@@ -1,0 +1,30 @@
+id = "tactical"
+name = "Tactical"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Olive targeting display, amber marks"
+order = 207
+
+[[looks]]
+name = "Tactical"
+description = "Olive targeting display, amber marks"
+swatch = "#c8d68a"
+[looks.theme]
+accent = "#c8d68a"
+accent2 = "#ffb347"
+keyColor = "#0e1208"
+background = "#060803"
+frame = "hud"
+frameSize = 24
+keyStyle = "hud"
+press = "invert"
+bgStyle = "grid"
+scanlines = 30
+glow = 30
+artStyle = "mono"
+titleFont = "condensed"
+numberFont = "condensed"
+radius = 0
+mask = "lcd"
+pressFx = "lock"

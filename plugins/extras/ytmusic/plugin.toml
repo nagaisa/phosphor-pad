@@ -1,0 +1,16 @@
+id = "ytmusic"
+name = "YouTube Music"
+version = "0.1.0"
+description = "Like, dislike, shuffle, repeat, volume and up next for YouTube Music in your browser, with live state. Needs a small userscript (Tampermonkey or Violentmonkey)."
+author = "Phosphor"
+category = "Media"
+command = ["phosphor-ytmusic"]  # built from src/ by cargo
+order = 170  # its place in lists
+
+# Settings → Plugins → YouTube Music
+[[settings]]
+key = "install"
+label = "Userscript"
+type = "link"
+from = "/p/ytmusic/install"
+help = "With Tampermonkey (or Violentmonkey) in the browser you play YouTube Music in, open this link and press Install. Then reload music.youtube.com. Play / pause, next and the Now Playing key keep working without it."

@@ -1,0 +1,8 @@
+id = "displays"
+name = "Monitors"
+version = "0.1.0"
+description = "Brightness, HDR and switching between monitor arrangements (KDE Plasma)."
+author = "Phosphor"
+category = "Monitors"
+command = ["phosphor-displays"]  # built from src/ by cargo
+order = 60  # its place in lists

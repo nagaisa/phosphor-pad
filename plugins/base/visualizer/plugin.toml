@@ -1,0 +1,30 @@
+id = "visualizer"
+name = "Audio Visualizer"
+version = "0.1.0"
+description = "Live spectrum of whatever the host computer is playing. Bars, mirrored, LED meter or ASCII, at any key size (Linux: PipeWire or PulseAudio)."
+author = "Phosphor"
+category = "Media"
+command = ["phosphor-visualizer"]  # built from src/ by cargo
+order = 140  # its place in lists
+
+# Settings → Plugins → Audio Visualizer
+[[settings]]
+key = "fps"
+label = "Analysis rate (frames per second)"
+type = "select"
+default = "30"
+options = [
+  { value = "20", label = "20" },
+  { value = "30", label = "30" },
+  { value = "45", label = "45" },
+  { value = "60", label = "60 (most CPU)" },
+]
+help = "The most frames any device can get. Each device picks its own rate (and Auto) under Settings → Device, and smooths the motion in between."
+
+[[settings]]
+key = "source"
+label = "Audio source"
+type = "text"
+default = ""
+placeholder = "Default output"
+help = "Leave empty to visualize your default speakers/headphones. Advanced: a PulseAudio/PipeWire source name from `pactl list short sources`."

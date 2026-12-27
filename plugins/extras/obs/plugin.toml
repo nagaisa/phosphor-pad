@@ -1,0 +1,28 @@
+id = "obs"
+name = "OBS Studio"
+version = "0.1.0"
+description = "Scenes, streaming, recording and source mutes. Keys light up to match OBS (OBS 28+, WebSocket server on)."
+author = "Phosphor"
+category = "OBS Studio"
+command = ["phosphor-obs"]  # built from src/ by cargo
+order = 150  # its place in lists
+
+# Settings → Plugins → OBS Studio
+[[settings]]
+key = "host"
+label = "Host"
+type = "text"
+default = "127.0.0.1"
+
+[[settings]]
+key = "port"
+label = "Port"
+type = "number"
+default = 4455
+
+[[settings]]
+key = "password"
+label = "Password"
+type = "password"
+default = ""
+help = "OBS → Tools → WebSocket Server Settings."

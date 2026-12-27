@@ -1,0 +1,15 @@
+[package]
+name = "phosphor-widgets"
+description = "Widgets plugin for Phosphor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+phosphor-sdk = { workspace = true }
+anyhow.workspace = true
+chrono.workspace = true
+parking_lot.workspace = true
+phosphor-sensors.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

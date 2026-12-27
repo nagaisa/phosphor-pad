@@ -1,0 +1,8 @@
+id = "scenes"
+name = "Scenes"
+version = "0.1.0"
+description = "One key that sets up everything at once: layout, look, sound, monitors and apps."
+author = "Phosphor"
+category = "Scenes"
+command = ["phosphor-scenes"]  # built from src/ by cargo
+order = 20  # its place in lists

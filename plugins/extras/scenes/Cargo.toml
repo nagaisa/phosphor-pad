@@ -1,0 +1,12 @@
+[package]
+name = "phosphor-scenes"
+description = "Scenes plugin for Phosphor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+phosphor-sdk = { workspace = true }
+anyhow.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

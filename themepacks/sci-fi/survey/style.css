@@ -1,0 +1,4 @@
+/* pack previews */
+[data-bg="topo"] .live { background-image:
+    repeating-radial-gradient(ellipse 120% 80% at 18% 30%, transparent 0 26px, color-mix(in srgb, var(--accent) 11%, transparent) 26px 27.5px),
+    repeating-radial-gradient(ellipse 90% 120% at 82% 75%, transparent 0 34px, color-mix(in srgb, var(--accent) 8%, transparent) 34px 35.5px); }

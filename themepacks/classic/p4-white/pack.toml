@@ -1,0 +1,25 @@
+id = "p4-white"
+name = "P4 White"
+group = "Classic"
+version = "1.0.0"
+author = "Phosphor"
+description = "Paper-white mainframe console"
+order = 104
+
+[[looks]]
+name = "P4 White"
+description = "Paper-white mainframe console"
+swatch = "#e8f0ec"
+[looks.theme]
+accent = "#e8f0ec"
+keyColor = "#0c0e0d"
+background = "#050606"
+frame = "terminal"
+keyStyle = "bracket"
+press = "flash"
+bgStyle = "solid"
+scanlines = 25
+glow = 35
+artStyle = "tint"
+titleFont = "typewriter"
+radius = 0

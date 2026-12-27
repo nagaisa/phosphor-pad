@@ -1,0 +1,13 @@
+/* Key style: the value is in data-keys on <html>. --kbg is the key's own colour, --r the corner setting. */
+[data-keys="hello-tab"] .key:not(.blank) { border-radius: 0 var(--r) var(--r) var(--r); box-shadow: inset 0 3px 0 var(--accent); }
+[data-keys="hello-tab"] .key.on:not(.blank) { box-shadow: inset 0 3px 0 var(--accent2), inset 0 0 0 2px var(--accent2); }
+/* …and in the small picture in Settings → Look */
+.pk-mini.pk-hello-tab i { border-radius: 0 5px 5px 5px; box-shadow: inset 0 2px 0 var(--pa); }
+
+.boot-hello-count { display: grid; place-items: center; font: 700 20vmin var(--mono); color: var(--accent); }
+
+.al-hello { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .6); pointer-events: auto; }
+.al-hello .slip { display: grid; gap: 12px; justify-items: center; width: min(90vw, 560px); padding: 24px; box-sizing: border-box; text-align: center;
+  overflow-wrap: anywhere; background: var(--accent); color: #120c1c; border-radius: 0 14px 14px 14px; }
+.al-hello .slip b { font-size: 28px; }
+.al-hello button { padding: 8px 16px; color: inherit; background: none; border: 2px solid; border-radius: 8px; }

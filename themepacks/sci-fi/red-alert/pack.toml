@@ -1,0 +1,35 @@
+id = "red-alert"
+name = "Red Alert"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Orange on black, hard edges, warning lights"
+order = 202
+
+[styles]
+# Alerts. size: 1 a strip, 2 a corner or the edges, 3 the whole screen. small: what the editor shows instead
+alert = [
+  { value = "red-banner", label = "Red alert: banner", size = 1 },
+  { value = "red-frame", label = "Red alert: the edges glow red (the deck stays usable)", size = 2, place = "edges", small = "red-banner" },
+  { value = "red-stripes", label = "Red alert: hazard stripes, full screen", size = 3, small = "red-banner" },
+  { value = "red-flash", label = "Red alert: the screen flashes red", size = 3, small = "red-banner" },
+]
+
+[[looks]]
+name = "Red Alert"
+description = "Orange on black, hard edges, warning lights"
+swatch = "#ff5a1f"
+[looks.theme]
+accent = "#ff5a1f"
+keyColor = "#140300"
+background = "#060100"
+frame = "terminal"
+keyStyle = "bracket"
+press = "invert"
+bgStyle = "grid"
+scanlines = 45
+glow = 60
+artStyle = "mono"
+titleFont = "condensed"
+numberFont = "condensed"
+radius = 0

@@ -1,0 +1,8 @@
+id = "timers"
+name = "Timers"
+version = "0.1.0"
+description = "Countdown and Pomodoro timers that fill the key and raise an alert when time is up."
+author = "Phosphor"
+category = "Widgets"
+command = ["phosphor-timers"]  # built from src/ by cargo
+order = 80  # its place in lists

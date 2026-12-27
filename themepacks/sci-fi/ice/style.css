@@ -1,0 +1,3 @@
+/* three computers */
+.id-rain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .4; }
+.id-rain ~ .id-box { background: color-mix(in srgb, var(--bg) 78%, transparent); }

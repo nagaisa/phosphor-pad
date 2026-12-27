@@ -1,0 +1,58 @@
+id = "evangelion"
+name = "Evangelion"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Purple armour, neon green, hexagon keys"
+order = 203
+
+[styles]
+# Settings → Look → Keys → Style
+keyStyle = [
+  { value = "hex", label = "Hexagon" },
+]
+# Phosphor → Background
+bgStyle = [
+  { value = "hex", label = "Honeycomb" },
+]
+# Behaviour → Boot style
+bootStyle = [
+  { value = "magi", label = "Three computers" },
+]
+# Alerts. size: 1 a strip, 2 a corner or the edges, 3 the whole screen. small: what the editor shows instead
+alert = [
+  { value = "hex-emergency", label = "Anime emergency: hexagon grid", size = 3, small = "red-banner" },
+  { value = "warning-bands", label = "Anime emergency: WARNING bands", size = 3, small = "red-banner" },
+  { value = "title-card", label = "Anime title card: white serif on black", size = 3 },
+]
+
+# "Match the look": the looks this boot screen or alert suits. The lowest order that fits wins.
+[[match]]
+boot = "magi"
+order = 10
+when = [{ keyStyle = "hex" }]
+
+[[match]]
+alert = "hex-emergency"
+order = 10
+when = [{ keyStyle = "hex" }]
+
+[[looks]]
+name = "Evangelion"
+description = "Purple armour, neon green, hexagon keys"
+swatch = "#a4ff3c"
+[looks.theme]
+accent = "#a4ff3c"
+keyColor = "#25123f"
+background = "#08030f"
+frame = "none"
+keyStyle = "hex"
+press = "invert"
+bgStyle = "hex"
+scanlines = 25
+glow = 65
+artStyle = "dither"
+titleFont = "condensed"
+numberFont = "condensed"
+radius = 0
+gap = 6

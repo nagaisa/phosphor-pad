@@ -1,0 +1,30 @@
+id = "sonar"
+name = "Sonar"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "A green sweep, round keys, a rolling tube"
+order = 209
+
+[[looks]]
+name = "Sonar"
+description = "A green sweep, round keys, a rolling tube"
+swatch = "#39ff9f"
+[looks.theme]
+accent = "#39ff9f"
+accent2 = "#c8ff5a"
+keyColor = "#021209"
+background = "#010604"
+frame = "monitor"
+frameSize = 20
+keyStyle = "pill"
+press = "flash"
+bgStyle = "radar"
+scanlines = 30
+glow = 70
+rollbar = true
+mask = "dots"
+artStyle = "mono"
+titleFont = "rounded"
+radius = 8
+pressFx = "ripple"

@@ -1,0 +1,28 @@
+id = "night"
+name = "Night"
+group = "Classic"
+version = "1.0.0"
+author = "Phosphor"
+description = "Dim red that’s easy on dark-adapted eyes"
+order = 106
+
+[[looks]]
+name = "Night"
+description = "Dim red that’s easy on dark-adapted eyes"
+swatch = "#c23a2e"
+[looks.theme]
+accent = "#c23a2e"
+keyColor = "#0a0202"
+background = "#000000"
+frame = "none"
+keyStyle = "plain"
+press = "invert"
+bgStyle = "solid"
+brightness = 70
+scanlines = 20
+glow = 20
+artStyle = "mono"
+titleFont = "mono"
+radius = 3
+offlineStyle = "simple"
+offlineColor = "theme"

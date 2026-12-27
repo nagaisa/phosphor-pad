@@ -1,0 +1,46 @@
+id = "pocket-lcd"
+name = "Pocket LCD"
+group = "Gear & gadgets"
+version = "1.0.0"
+author = "Phosphor"
+description = "A grey-green calculator screen with seven-segment numbers"
+order = 505
+
+[styles]
+# Alerts. size: 1 a strip, 2 a corner or the edges, 3 the whole screen. small: what the editor shows instead
+alert = [
+  { value = "pager", label = "Pager: a little LCD in the corner that beeps", size = 2 },
+]
+
+[[looks]]
+name = "Pocket LCD"
+description = "A grey-green calculator screen with seven-segment numbers"
+swatch = "#b5c29a"
+[looks.theme]
+accent = "#1b2418"
+accent2 = "#1b2418"
+textColor = "#1b2418"
+keyColor = "#b5c29a"
+background = "#cfd7bd"
+scanlines = 0
+curvature = false
+flicker = false
+mask = "none"
+fringe = 0
+grain = 0
+rollbar = false
+frame = "none"
+strips = "off"
+pressFx = "none"
+keyStyle = "lcd"
+press = "sink"
+bgStyle = "solid"
+glow = 0
+artStyle = "mono"
+titleFont = "mono"
+numberFont = "mono"
+radius = 4
+gap = 10
+readout = "segments"
+faderStyle = "blocks"
+bootStyle = "lcd"

@@ -1,0 +1,6 @@
+/target
+/data
+node_modules/
+__pycache__/
+*.zip
+/tests

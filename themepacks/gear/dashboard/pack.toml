@@ -1,0 +1,73 @@
+id = "dashboard"
+name = "Dashboard"
+group = "Gear & gadgets"
+version = "1.0.0"
+author = "Phosphor"
+description = "A car at night: smoked-glass keys on carbon, gauges with needles, amber warning lamps"
+order = 502
+
+[styles]
+# Settings → Look → Keys → Style
+keyStyle = [
+  { value = "dash", label = "Dashboard" },
+]
+# Phosphor → Background
+bgStyle = [
+  { value = "carbon", label = "Carbon fibre" },
+]
+# Keys → Faders
+faderStyle = [
+  { value = "gauge", label = "Gauge" },
+]
+# Behaviour → Boot style
+bootStyle = [
+  { value = "cluster", label = "Instrument cluster" },
+]
+# Alerts. size: 1 a strip, 2 a corner or the edges, 3 the whole screen. small: what the editor shows instead
+alert = [
+  { value = "cluster", label = "Instrument cluster: a warning lamp between two gauges", size = 3 },
+]
+
+# "Match the look": the looks this boot screen or alert suits. The lowest order that fits wins.
+[[match]]
+boot = "cluster"
+order = 80
+when = [{ keyStyle = "dash" }, { faderStyle = "gauge" }]
+
+[[match]]
+alert = "cluster"
+order = 60
+when = [{ keyStyle = "dash" }, { faderStyle = "gauge" }]
+
+[[looks]]
+name = "Dashboard"
+description = "A car at night: smoked-glass keys on carbon, gauges with needles, amber warning lamps"
+swatch = "#4fc3ff"
+[looks.theme]
+accent = "#4fc3ff"
+accent2 = "#ff9a1a"
+textColor = "#e9eef5"
+keyColor = "#0c0e12"
+background = "#050607"
+scanlines = 0
+curvature = false
+flicker = false
+mask = "none"
+fringe = 0
+grain = 0
+rollbar = false
+frame = "none"
+strips = "off"
+pressFx = "none"
+keyStyle = "dash"
+press = "flash"
+bgStyle = "carbon"
+glow = 45
+artStyle = "color"
+titleFont = "rounded"
+numberFont = "rounded"
+radius = 16
+gap = 10
+readout = "plain"
+faderStyle = "gauge"
+bootStyle = "cluster"

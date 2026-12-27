@@ -1,0 +1,11 @@
+/* Glass: frosted panes with a shine across the top */
+[data-keys="glass"] :is(.key, .cell) { border-radius: max(var(--r, 3px), calc(var(--u, 72px) * .14)); }
+[data-keys="glass"] .key:not(.blank):not(.down) { background: linear-gradient(165deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 42%, transparent 52%), color-mix(in srgb, var(--kbg) 55%, transparent); }
+[data-keys="glass"] .key:not(.blank) { -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 1px color-mix(in srgb, var(--kfg) 26%, transparent), 0 10px 24px -14px #000, 0 0 calc(var(--glow) * 14px) -6px var(--halo); }
+[data-keys="glass"] .key.on:not(.blank) { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 2px color-mix(in srgb, var(--accent2) 80%, transparent),
+  inset 0 0 calc(var(--u, 72px) * .3) -6px var(--accent2), 0 0 calc(6px + var(--glow) * 18px) -4px var(--accent2); }
+[data-keys="glass"] .key.blank { box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
+[data-saver="on"][data-keys="glass"] .key { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pk-mini.pk-glass i { border-radius: 4px; background: linear-gradient(165deg, rgba(255,255,255,.22), transparent 55%), var(--pk); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+.pk-mini.pk-glass i.on { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 2px var(--pa2); }

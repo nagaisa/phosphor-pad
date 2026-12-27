@@ -1,0 +1,25 @@
+id = "arctis"
+name = "Arctis Sound Manager"
+version = "0.1.0"
+description = "Channel faders, ChatMix, battery, noise control and headset settings for SteelSeries Arctis headsets, through the Arctis Sound Manager app (Linux)."
+author = "Phosphor"
+category = "Arctis"
+command = ["phosphor-arctis"]  # built from src/ by cargo
+order = 130  # its place in lists
+
+# Settings → Plugins → Arctis Sound Manager
+[[settings]]
+key = "low"
+label = "Headset battery below (%)"
+type = "number"
+default = 15
+min = 0
+max = 90
+help = "Shows an alert over the deck, unless it's charging. 0 turns it off."
+
+[[settings]]
+key = "style"
+label = "Show the alert as"
+type = "select"
+default = "banner"
+options = ["@alert-looks"]

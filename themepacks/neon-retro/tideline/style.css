@@ -1,0 +1,23 @@
+/* Underline: no box at all, just a glowing bar under each key */
+[data-keys="underline"] .key:not(.blank) { box-shadow: none; }
+[data-keys="underline"] .key:not(.blank):not(.down) { background: linear-gradient(transparent 40%, color-mix(in srgb, var(--kbg) 70%, transparent)); }
+[data-keys="underline"] .key:not(.blank)::before { content: ""; position: absolute; z-index: 3; pointer-events: none; left: 16%; right: 16%; bottom: 0; height: max(2px, calc(var(--u, 72px) * .035));
+  background: var(--edge); box-shadow: 0 0 calc(2px + var(--glow) * 10px) var(--halo); transition: left .15s, right .15s; }
+[data-keys="underline"] .key.on:not(.blank)::before { left: 0; right: 0; background: var(--accent2); box-shadow: 0 0 calc(4px + var(--glow) * 14px) var(--accent2); }
+[data-keys="underline"] .key.on:not(.blank):not(.down) { background: linear-gradient(transparent 30%, color-mix(in srgb, var(--accent2) 14%, transparent)); }
+[data-keys="underline"] .key.down:not(.blank)::before { left: 0; right: 0; }
+[data-keys="underline"] .key.blank { box-shadow: none; }
+[data-keys="underline"] .cell { box-shadow: none; background: linear-gradient(color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--accent) 16%, transparent)) 50% 100% / 30% 1px no-repeat; }
+/* pack previews */
+.pk-mini.pk-underline i { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--pa) 70%, transparent); background: transparent; }
+.pk-mini.pk-underline i.on { box-shadow: inset 0 -3px 0 var(--pa2); }
+[data-bg="waves"] .bgfx { display: block; }
+/* Waves: lines rolling slowly across the bottom of the screen */
+[data-bg="waves"] .bgfx::before, [data-bg="waves"] .bgfx::after { content: ""; position: absolute; left: 0; bottom: 0; width: calc(100% + 240px); height: 52%; will-change: transform;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='200'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.4'%3E%3Cpath d='M0 20 Q60 2 120 20 T240 20'/%3E%3Cpath d='M0 52 Q60 32 120 52 T240 52'/%3E%3Cpath d='M0 86 Q60 64 120 86 T240 86'/%3E%3Cpath d='M0 122 Q60 98 120 122 T240 122'/%3E%3Cpath d='M0 160 Q60 134 120 160 T240 160'/%3E%3Cpath d='M0 198 Q60 170 120 198 T240 198'/%3E%3C/g%3E%3C/svg%3E") 0 100% / 240px 100% repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='200'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.4'%3E%3Cpath d='M0 20 Q60 2 120 20 T240 20'/%3E%3Cpath d='M0 52 Q60 32 120 52 T240 52'/%3E%3Cpath d='M0 86 Q60 64 120 86 T240 86'/%3E%3Cpath d='M0 122 Q60 98 120 122 T240 122'/%3E%3Cpath d='M0 160 Q60 134 120 160 T240 160'/%3E%3Cpath d='M0 198 Q60 170 120 198 T240 198'/%3E%3C/g%3E%3C/svg%3E") 0 100% / 240px 100% repeat-x;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--accent) 38%, transparent)); animation: waves 14s linear infinite; }
+[data-bg="waves"] .bgfx::after { height: 40%; opacity: .6; transform: scaleY(-1); background: linear-gradient(color-mix(in srgb, var(--accent2) 30%, transparent), transparent); animation: waves-back 22s linear infinite; }
+@media (prefers-reduced-motion: reduce) { [data-bg="waves"] .bgfx::before, [data-bg="waves"] .bgfx::after { animation: none; } }
+@keyframes waves { to { transform: translateX(-240px); } }
+@keyframes waves-back { from { transform: translateX(-240px) scaleY(-1); } to { transform: translateX(0) scaleY(-1); } }

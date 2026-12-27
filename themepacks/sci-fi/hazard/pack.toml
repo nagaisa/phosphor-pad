@@ -1,0 +1,27 @@
+id = "hazard"
+name = "Hazard"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Yellow and black, solid blocks"
+order = 205
+
+[[looks]]
+name = "Hazard"
+description = "Yellow and black, solid blocks"
+swatch = "#ffd400"
+[looks.theme]
+accent = "#ffd400"
+keyColor = "#141000"
+background = "#080700"
+frame = "none"
+keyStyle = "block"
+press = "sink"
+bgStyle = "solid"
+scanlines = 15
+glow = 25
+artStyle = "mono"
+titleFont = "condensed"
+numberFont = "condensed"
+radius = 2
+offlineStyle = "caution"

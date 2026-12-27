@@ -1,0 +1,29 @@
+id = "ember"
+name = "Ember"
+group = "Neon & retro"
+version = "1.0.0"
+author = "Phosphor"
+description = "Glowing coals in a bolted iron panel"
+order = 306
+
+[[looks]]
+name = "Ember"
+description = "Glowing coals in a bolted iron panel"
+swatch = "#ff7a2f"
+[looks.theme]
+accent = "#ff7a2f"
+accent2 = "#ffd36b"
+keyColor = "#1a0a04"
+background = "#080301"
+frame = "rack"
+frameSize = 20
+keyStyle = "bevel"
+press = "sink"
+bgStyle = "solid"
+scanlines = 20
+glow = 70
+grain = 30
+artStyle = "tint"
+titleFont = "condensed"
+radius = 3
+bootStyle = "lamps"

@@ -1,0 +1,49 @@
+id = "radar"
+name = "Radar"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Deep blue scope, round keys"
+order = 204
+
+[styles]
+# Behaviour → Boot style
+bootStyle = [
+  { value = "radar", label = "Radar" },
+]
+# Alerts. size: 1 a strip, 2 a corner or the edges, 3 the whole screen. small: what the editor shows instead
+alert = [
+  { value = "radar", label = "Radar: a sweep finds it, a blip and a contact readout", size = 3 },
+]
+
+# "Match the look": the looks this boot screen or alert suits. The lowest order that fits wins.
+[[match]]
+boot = "radar"
+order = 160
+when = [{ bgStyle = ["radar", "topo"] }]
+
+[[match]]
+alert = "radar"
+order = 170
+when = [{ bgStyle = ["radar", "topo"] }]
+
+[[looks]]
+name = "Radar"
+description = "Deep blue scope, round keys"
+swatch = "#4d9dff"
+[looks.theme]
+accent = "#4d9dff"
+keyColor = "#020a18"
+background = "#01040c"
+frame = "monitor"
+frameSize = 20
+keyStyle = "box"
+press = "flash"
+bgStyle = "grid"
+scanlines = 20
+glow = 75
+artStyle = "tint"
+titleFont = "rounded"
+radius = 14
+offlineStyle = "caution"
+offlineColor = "theme"

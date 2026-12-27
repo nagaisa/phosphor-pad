@@ -1,0 +1,45 @@
+# A small theme pack that shows every part one can have. docs/THEMEPACKS.md explains them.
+id = "hello-theme"
+name = "Hello Theme"
+version = "1.0.0"
+author = "You"
+description = "An example: one look with its own keys, background, boot screen and alert"
+
+[styles]
+keyStyle = [{ value = "hello-tab", label = "File tab" }]
+bgStyle = [{ value = "hello-bubbles", label = "Bubbles" }]
+bootStyle = [{ value = "hello-count", label = "Count up" }]
+alert = [{ value = "hello-slip", label = "Slip: a coloured slip across the middle", size = 3 }]
+
+# "Match the look" picks this pack's boot screen and alert for looks with its keys
+[[match]]
+boot = "hello-count"
+order = 200
+when = [{ keyStyle = "hello-tab" }]
+
+[[match]]
+alert = "hello-slip"
+order = 200
+when = [{ keyStyle = "hello-tab" }]
+
+[[looks]]
+name = "Hello"
+description = "File tabs over slow bubbles"
+swatch = "#ff9de2"
+[looks.theme]
+accent = "#ff9de2"
+accent2 = "#9de8ff"
+textColor = "#ffffff"
+keyColor = "#241a33"
+background = "#120c1c"
+frame = "none"
+keyStyle = "hello-tab"
+bgStyle = "hello-bubbles"
+press = "sink"
+scanlines = 0
+glow = 30
+curvature = false
+artStyle = "color"
+titleFont = "rounded"
+radius = 10
+gap = 10

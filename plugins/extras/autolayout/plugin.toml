@@ -1,0 +1,24 @@
+id = "autolayout"
+name = "Auto Layouts"
+version = "0.1.0"
+description = "Switches the deck's layout to match the app you're using. Needs KDE Plasma."
+author = "Phosphor"
+category = "Navigation"
+command = ["phosphor-autolayout"]  # built from src/ by cargo
+order = 100  # its place in lists
+
+# Settings → Plugins → Auto Layouts
+[[settings]]
+key = "rules"
+label = "Apps and layouts"
+type = "app-rules"
+from = "/p/autolayout/status"
+default = []
+help = "An app's name, or words from its window title (e.g. YouTube Music). The first match from the top wins."
+
+[[settings]]
+key = "back"
+label = "Go back when no rule matches"
+type = "toggle"
+default = true
+help = "Returns to the layout you had open before the deck switched by itself."

@@ -1,0 +1,44 @@
+id = "calendar"
+name = "Calendar"
+version = "0.1.0"
+description = "Your next event and the rest of the day, from calendar feeds (iCal / .ics links), with a reminder before things start."
+author = "Phosphor"
+category = "Widgets"
+command = ["phosphor-calendar"]  # built from src/ by cargo
+order = 220  # its place in lists
+
+# Settings → Plugins → Calendar
+[[settings]]
+key = "feeds"
+label = "Calendar feeds"
+type = "textarea"
+default = ""
+placeholder = "One link (or .ics file) per line"
+help = "Google Calendar: Settings → your calendar → Integrate calendar → Secret address in iCal format. Outlook: Settings → Calendar → Shared calendars → Publish a calendar → ICS. Proton, Nextcloud and Apple iCloud (a public calendar) have an iCal link too. Your Twitch stream schedule: https://api.twitch.tv/helix/schedule/icalendar?broadcaster_id= and your channel's user ID. Secret links are kept on the host computer only."
+
+[[settings]]
+key = "status"
+label = "Feeds"
+type = "link"
+from = "/p/calendar/status"
+
+[[settings]]
+key = "remind"
+label = "Remind me"
+type = "select"
+default = "0"
+options = [
+  { value = "0", label = "Never" },
+  { value = "1", label = "1 minute before" },
+  { value = "5", label = "5 minutes before" },
+  { value = "10", label = "10 minutes before" },
+  { value = "15", label = "15 minutes before" },
+  { value = "30", label = "30 minutes before" },
+]
+
+[[settings]]
+key = "remind_style"
+label = "Reminder looks like"
+type = "select"
+default = "card"
+options = ["@alert-looks"]

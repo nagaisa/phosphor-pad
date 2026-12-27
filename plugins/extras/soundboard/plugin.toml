@@ -1,0 +1,67 @@
+id = "soundboard"
+name = "Soundboard"
+version = "0.1.0"
+description = "Plays sounds into a virtual microphone, \"Phosphor Mic\", along with your voice. Choose Phosphor Mic as the microphone in Discord, OBS, games… (Linux, PipeWire or PulseAudio)"
+author = "Phosphor"
+category = "Soundboard"
+command = ["phosphor-soundboard"]  # built from src/ by cargo
+order = 260  # its place in lists
+
+# Settings → Plugins → Soundboard
+[[settings]]
+key = "mic"
+label = "Your microphone"
+type = "select"
+default = "default"
+optionsFrom = "/p/soundboard/devices?kind=mic"
+options = [
+  { value = "default", label = "Default microphone" },
+  { value = "none", label = "None (only sounds)" },
+]
+help = "Your voice goes into Phosphor Mic from this microphone, mixed with the sounds."
+
+[[settings]]
+key = "make_default"
+label = "Make Phosphor Mic the default microphone"
+type = "toggle"
+default = false
+help = "Apps that use the default mic pick it up without changing their settings. Your old default comes back when Phosphor stops."
+
+[[settings]]
+key = "monitor"
+label = "Also play sounds on my speakers"
+type = "toggle"
+default = true
+help = "So you hear them too."
+
+[[settings]]
+key = "speakers"
+label = "Speakers"
+type = "select"
+default = "default"
+optionsFrom = "/p/soundboard/devices?kind=out"
+options = [
+  { value = "default", label = "Default output" },
+]
+
+[[settings]]
+key = "monitor_volume"
+label = "Volume on my speakers"
+type = "range"
+default = 60
+min = 0
+max = 100
+unit = "%"
+
+[[settings]]
+key = "folder"
+label = "Sounds folder"
+type = "text"
+default = "~/Music/Soundboard"
+help = "Sound keys pick from the files in here (and folders in it). Any other file works too if you type its full path."
+
+[[settings]]
+key = "rescan_now"
+type = "button"
+button = "Rescan the folder"
+from = "/p/soundboard/rescan"

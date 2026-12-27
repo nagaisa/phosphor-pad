@@ -1,0 +1,15 @@
+id = "backgrounds"
+name = "Shared backgrounds"
+group = "Shared styles"
+version = "1.0.0"
+author = "Phosphor"
+description = "Backgrounds that several looks use"
+order = 2
+
+[styles]
+# Phosphor → Background
+bgStyle = [
+  { value = "stars", label = "Stars" },
+  { value = "radar", label = "Radar" },
+  { value = "aurora", label = "Aurora" },
+]

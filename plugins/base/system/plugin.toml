@@ -1,0 +1,22 @@
+id = "system"
+name = "System"
+version = "0.1.0"
+description = "Run programs, open files, press hotkeys, type text, control volume and your microphone."
+author = "Phosphor"
+category = "System"
+command = ["phosphor-system"]  # built from src/ by cargo
+order = 40  # its place in lists
+
+# Settings → Plugins → System
+[[settings]]
+key = "key_tool"
+label = "Linux key tool"
+type = "select"
+default = "auto"
+help = "Used for hotkeys and typing. On KDE or GNOME Wayland, install ydotool (and run ydotoold) to reach every app."
+options = [
+  { value = "auto", label = "Automatic" },
+  { value = "xdotool", label = "xdotool (X11)" },
+  { value = "wtype", label = "wtype (Sway, Hyprland)" },
+  { value = "ydotool", label = "ydotool (any Wayland)" },
+]

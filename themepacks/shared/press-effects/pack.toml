@@ -1,0 +1,17 @@
+id = "press-effects"
+name = "Shared press effects"
+group = "Shared styles"
+version = "1.0.0"
+author = "Phosphor"
+description = "Press effects that several looks use"
+order = 5
+
+[styles]
+# Keys → Press effect
+pressFx = [
+  { value = "ripple", label = "Ripple" },
+  { value = "sweep", label = "Scan sweep" },
+  { value = "lock", label = "Lock-on" },
+  { value = "shock", label = "Shockwave" },
+  { value = "glitch", label = "Glitch" },
+]

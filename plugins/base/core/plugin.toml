@@ -1,0 +1,8 @@
+id = "core"
+name = "Navigation & Flow"
+version = "0.1.0"
+description = "Pages, folders, multi-actions, delays, links and messages."
+author = "Phosphor"
+category = "Navigation"
+command = ["phosphor-core"]  # built from src/ by cargo
+order = 10  # its place in lists

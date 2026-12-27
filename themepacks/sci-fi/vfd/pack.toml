@@ -1,0 +1,38 @@
+id = "vfd"
+name = "VFD"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Blue-green display glass from an old stereo"
+order = 213
+
+[styles]
+# Text & icons → Numbers drawn as
+readout = [
+  { value = "vfd", label = "VFD" },
+]
+
+[[looks]]
+name = "VFD"
+description = "Blue-green display glass from an old stereo"
+swatch = "#6ff7e6"
+[looks.theme]
+accent = "#6ff7e6"
+accent2 = "#ffb347"
+keyColor = "#02100f"
+background = "#010706"
+frame = "none"
+keyStyle = "plain"
+press = "flash"
+bgStyle = "solid"
+scanlines = 10
+glow = 70
+curvature = false
+mask = "lcd"
+artStyle = "mono"
+titleFont = "narrow"
+numberFont = "condensed"
+radius = 3
+readout = "vfd"
+beatGlow = true
+faderStyle = "meter"

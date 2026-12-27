@@ -1,0 +1,12 @@
+[data-bg="horizon"] .bgfx { display: block; }
+/* Horizon: a striped sun setting on a grid floor that rolls towards you */
+[data-bg="horizon"] .bgfx { perspective: 260px; perspective-origin: 50% 56%; }
+[data-bg="horizon"] .bgfx::before { content: ""; position: absolute; left: 50%; top: 56%; width: min(44vmin, 420px); aspect-ratio: 1; transform: translate(-50%, -62%); border-radius: 50%;
+  background: linear-gradient(var(--accent2), var(--accent)); opacity: .3;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% 48% no-repeat, repeating-linear-gradient(180deg, #000 0 6%, transparent 6% 10%);
+  mask: linear-gradient(#000 0 0) top / 100% 48% no-repeat, repeating-linear-gradient(180deg, #000 0 6%, transparent 6% 10%); }
+[data-bg="horizon"] .bgfx::after { content: ""; position: absolute; left: -150%; right: -150%; top: 56%; height: 255px; transform-origin: top center; transform: rotateX(80deg);
+  background-image: linear-gradient(color-mix(in srgb, var(--accent) 55%, transparent) 2px, transparent 2px), linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent) 2px, transparent 2px);
+  background-size: 48px 48px; background-position: center 0; opacity: .5; animation: horizon 2.4s linear infinite;
+  -webkit-mask: linear-gradient(transparent, #000 18%); mask: linear-gradient(transparent, #000 18%); }
+@keyframes horizon { to { background-position: center 48px; } }

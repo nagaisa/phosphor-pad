@@ -1,0 +1,49 @@
+id = "vhs"
+name = "VHS"
+group = "Neon & retro"
+version = "1.0.0"
+author = "Phosphor"
+description = "Tape noise, colour fringes, a tracking bar"
+order = 305
+
+[styles]
+# Alerts. size: 1 a strip, 2 a corner or the edges, 3 the whole screen. small: what the editor shows instead
+alert = [
+  { value = "vhs", label = "VHS: a blue tape screen", size = 3 },
+  { value = "glitch", label = "Glitch: the signal tears and the name scrambles in", size = 3 },
+]
+
+# "Match the look": the looks this boot screen or alert suits. The lowest order that fits wins.
+[[match]]
+alert = "vhs"
+order = 30
+when = [{ fringe = { min = 30 } }]
+
+[[match]]
+alert = "glitch"
+order = 180
+when = [{ pressFx = "glitch" }]
+
+[[looks]]
+name = "VHS"
+description = "Tape noise, colour fringes, a tracking bar"
+swatch = "#f2f2f2"
+[looks.theme]
+accent = "#f2f2f2"
+accent2 = "#ff3b6b"
+keyColor = "#101014"
+background = "#050507"
+frame = "none"
+keyStyle = "block"
+press = "invert"
+bgStyle = "solid"
+scanlines = 50
+glow = 30
+fringe = 60
+grain = 45
+rollbar = true
+artStyle = "color"
+titleFont = "mono"
+radius = 2
+bootStyle = "vhs"
+pressFx = "glitch"

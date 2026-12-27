@@ -1,0 +1,8 @@
+id = "web"
+name = "Web Requests"
+version = "0.1.0"
+description = "Call webhooks and APIs: Home Assistant, Discord, IFTTT, your own scripts."
+author = "Phosphor"
+category = "Web"
+command = ["phosphor-web"]  # built from src/ by cargo
+order = 280  # its place in lists

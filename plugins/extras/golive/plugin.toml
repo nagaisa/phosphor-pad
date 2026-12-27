@@ -1,0 +1,8 @@
+id = "golive"
+name = "Stream Starter"
+version = "0.1.0"
+description = "Go live and end your stream with one key each: title and category, opening scene, a countdown, OBS, chat and Discord, in order, with the progress on the key. Uses the OBS and Twitch plugins."
+author = "Phosphor"
+category = "Streaming"
+command = ["phosphor-golive"]  # built from src/ by cargo
+order = 200  # its place in lists

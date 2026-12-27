@@ -1,0 +1,8 @@
+/* LED matrix: titles and numbers made of round dots */
+[data-readout="led"] :is(.key .k-big, .key .k-val, .key .g-big, .key .wx-temp, .key .k-title, .key .k-sub, .id-time) {
+  font-weight: 800; --dot: max(2px, .1em);
+  -webkit-mask: radial-gradient(circle, #000 62%, rgba(0,0,0,.25) 70%, transparent 74%) 0 0 / var(--dot) var(--dot);
+  mask: radial-gradient(circle, #000 62%, rgba(0,0,0,.25) 70%, transparent 74%) 0 0 / var(--dot) var(--dot);
+  filter: brightness(1.25) drop-shadow(0 0 calc(1px + var(--glow) * 4px) var(--halo)); text-shadow: none; }
+[data-readout="led"] .key .k-title { --dot: max(1.6px, .11em); }
+[data-saver="on"][data-readout="led"] .key :is(.k-title, .k-sub) { filter: none; }

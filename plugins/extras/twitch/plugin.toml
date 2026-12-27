@@ -1,0 +1,64 @@
+id = "twitch"
+name = "Twitch"
+version = "0.1.0"
+description = "Your stream's status, viewers, followers, subs and events as they happen, channels you follow, and stream actions: markers, clips, title and category, ads, chat modes, chat messages, shoutouts and raids."
+author = "Phosphor"
+category = "Streaming"
+command = ["phosphor-twitch"]  # built from src/ by cargo
+order = 180  # its place in lists
+
+# Settings → Plugins → Twitch
+[[settings]]
+key = "client_id"
+label = "Client ID"
+type = "text"
+default = ""
+help = "Phosphor signs in with a Twitch app of your own. At dev.twitch.tv/console/apps → Register Your Application: any name, OAuth Redirect URL http://localhost, Category Other, Client Type Public. Then copy its Client ID here."
+
+[[settings]]
+key = "client_secret"
+label = "Client Secret (Confidential app only)"
+type = "password"
+default = ""
+help = "Leave empty for a Public app: Twitch then asks you to sign in again every 30 days. To stay signed in for good, register the app with Client Type Confidential instead, put its Client ID above, press New Secret on its page and paste the secret here, then sign in once. The secret stays on the host computer."
+
+[[settings]]
+key = "signin"
+label = "Account"
+type = "link"
+from = "/p/twitch/signin"
+help = "Open the link, check the code matches and press Authorize. It's remembered from then on. Reopen this page to see that it worked."
+
+[[settings]]
+key = "signout"
+label = "Sign out"
+type = "button"
+from = "/p/twitch/signout"
+text = "Sign out of Twitch"
+
+[[settings]]
+key = "event_alerts"
+label = "Alerts for events"
+type = "event-alerts"
+from = "/p/twitch/event-alerts"
+help = "What comes up on the decks for each kind of event: nothing, a banner, a scrolling ticker or a pop-up card (gone after 20 seconds), or a full-screen spotlight or striped alarm (until dismissed), with a sound of your own if you like. A repeating sound keeps the alert up until it's dismissed. Bits, viewers and gifts can have a minimum."
+
+[[settings]]
+key = "open_on"
+label = "Channel keys open"
+type = "select"
+default = "device"
+options = [
+  { value = "device", label = "On the device you press them on" },
+  { value = "computer", label = "On the host computer (in the Twitch web app if you have one from Firefox PWA, otherwise the browser)" },
+]
+
+[[settings]]
+key = "open"
+label = "Open as"
+type = "select"
+default = "stream"
+options = [
+  { value = "stream", label = "The stream" },
+  { value = "chat", label = "Just the chat (pop-out)" },
+]

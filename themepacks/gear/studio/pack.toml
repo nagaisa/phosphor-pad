@@ -1,0 +1,69 @@
+id = "studio"
+name = "Studio"
+group = "Gear & gadgets"
+version = "1.0.0"
+author = "Phosphor"
+description = "Brushed aluminium, engraved labels, amber lamps and VU meters"
+order = 504
+
+[styles]
+# Settings → Look → Keys → Style
+keyStyle = [
+  { value = "metal", label = "Brushed metal" },
+]
+# Keys → Faders
+faderStyle = [
+  { value = "vu", label = "VU needle" },
+]
+# Behaviour → Boot style
+bootStyle = [
+  { value = "studio", label = "Studio" },
+]
+# Alerts. size: 1 a strip, 2 a corner or the edges, 3 the whole screen. small: what the editor shows instead
+alert = [
+  { value = "onair", label = "On air: a glowing studio light box", size = 3 },
+]
+
+# "Match the look": the looks this boot screen or alert suits. The lowest order that fits wins.
+[[match]]
+boot = "studio"
+order = 100
+when = [{ keyStyle = "metal" }, { faderStyle = "vu" }]
+
+[[match]]
+alert = "onair"
+order = 80
+when = [{ keyStyle = "metal" }, { faderStyle = "vu" }]
+
+[[looks]]
+name = "Studio"
+description = "Brushed aluminium, engraved labels, amber lamps and VU meters"
+swatch = "#c9ccd0"
+[looks.theme]
+accent = "#ffb000"
+accent2 = "#ffb000"
+textColor = "#1e1e1e"
+keyColor = "#b7bbc0"
+background = "#1a1714"
+scanlines = 0
+curvature = false
+flicker = false
+mask = "none"
+fringe = 0
+grain = 0
+rollbar = false
+frame = "none"
+strips = "off"
+pressFx = "none"
+keyStyle = "metal"
+press = "sink"
+bgStyle = "solid"
+glow = 10
+artStyle = "color"
+titleFont = "condensed"
+numberFont = "condensed"
+radius = 5
+gap = 10
+readout = "plain"
+faderStyle = "vu"
+bootStyle = "studio"

@@ -1,0 +1,23 @@
+/* arcade: turning rays, pixel letters, a blinking prompt */
+.al-arcade { --a1: var(--accent); --a2: var(--accent2, #ff3ccf); position: fixed; inset: 0; display: grid; place-items: center; container-type: size; overflow: hidden; animation: fade .15s steps(2);
+  background: #05020a; cursor: pointer; }
+.al-arcade[data-level="warn"] { --a1: #ff3b30; --a2: #ffd400; }
+.ar-rays { position: absolute; left: 50%; top: 50%; width: 180vmax; height: 180vmax; margin: -90vmax 0 0 -90vmax; pointer-events: none; opacity: .32;
+  background: repeating-conic-gradient(var(--a2) 0 7.5deg, transparent 7.5deg 15deg); -webkit-mask: radial-gradient(circle, #000 8%, transparent 55%); mask: radial-gradient(circle, #000 8%, transparent 55%);
+  animation: spin 14s linear infinite; }
+.ar-panel { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2.4cqmin; padding: 4cqmin; max-width: min(94vw, 1100px); text-align: center; cursor: default; }
+.ar-kick { font: 900 clamp(18px, 5cqmin, 48px)/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--a2);
+  text-shadow: 3px 3px 0 #000, -1px -1px 0 #000; animation: ar-bounce .6s steps(2) infinite alternate; }
+.ar-title { font: 900 clamp(34px, 12cqmin, 130px)/1 var(--mono); text-transform: uppercase; overflow-wrap: anywhere; color: #fff; letter-spacing: .02em;
+  text-shadow: .06em .06em 0 var(--a1), .12em .12em 0 #000; animation: ar-zoom .35s steps(5) both; }
+.ar-title.long { font-size: clamp(26px, 7.5cqmin, 80px); }
+.ar-value { padding: .2em .7em; background: var(--a1); color: #000; font: 900 clamp(16px, 4.4cqmin, 40px) var(--mono); box-shadow: 4px 4px 0 #000; }
+.ar-sub { color: #fff; font: 700 clamp(13px, 3cqmin, 24px)/1.35 var(--mono); text-transform: uppercase; overflow-wrap: anywhere; opacity: .9; }
+.ar-btn { padding: 10px 22px; background: #000; color: #fff; border: 3px solid #fff; font: 900 15px var(--mono); text-transform: uppercase; box-shadow: 4px 4px 0 var(--a1); cursor: pointer; }
+.ar-btn.ar-ok { background: var(--a2); color: #000; border-color: #000; }
+.ar-press { font: 800 clamp(12px, 2.4cqmin, 18px) var(--mono); letter-spacing: .2em; text-transform: uppercase; color: #fff; animation: blink 1s steps(1) infinite; }
+.al-pfp.pf-arcade { --pf: clamp(80px, 22cqmin, 200px); --pc: #fff; padding: 4px; box-shadow: 6px 6px 0 var(--a1), 6px 6px 0 4px #000; image-rendering: pixelated; }
+[data-saver="on"] :is(.ar-rays) { animation: none; }
+@media (prefers-reduced-motion: reduce) { :is(.ar-rays, .ar-kick) { animation: none; } }
+@keyframes ar-bounce { to { transform: translateY(-.12em); } }
+@keyframes ar-zoom { from { transform: scale(3); opacity: 0; } }

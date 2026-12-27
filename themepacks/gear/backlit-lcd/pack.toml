@@ -1,0 +1,40 @@
+id = "backlit-lcd"
+name = "Backlit LCD"
+group = "Gear & gadgets"
+version = "1.0.0"
+author = "Phosphor"
+description = "A blue backlit display, white segments, like an old stereo"
+order = 506
+
+[[looks]]
+name = "Backlit LCD"
+description = "A blue backlit display, white segments, like an old stereo"
+swatch = "#2f74e0"
+[looks.theme]
+accent = "#eaf4ff"
+accent2 = "#ffffff"
+textColor = "#f0f8ff"
+keyColor = "#1f5fd0"
+background = "#070b14"
+scanlines = 0
+curvature = false
+flicker = false
+mask = "none"
+fringe = 0
+grain = 0
+rollbar = false
+frame = "none"
+strips = "off"
+pressFx = "none"
+keyStyle = "lcd"
+press = "flash"
+bgStyle = "solid"
+glow = 25
+artStyle = "mono"
+titleFont = "mono"
+numberFont = "mono"
+radius = 4
+gap = 10
+readout = "segments"
+faderStyle = "blocks"
+bootStyle = "lcd"

@@ -1,0 +1,12 @@
+/* Keycap: a mechanical-keyboard cap with sloped sides and a dished top that goes down when pressed */
+[data-keys="keycap"] .key:not(.blank) { --kd: max(4px, calc(var(--u, 72px) * .07)); border-radius: max(var(--r, 3px), calc(var(--u, 72px) * .09));
+  background: radial-gradient(70% 62% at 50% 42%, color-mix(in srgb, var(--kbg) 82%, #fff), var(--kbg) 70%, color-mix(in srgb, var(--kbg) 80%, #000)) 0 0 / 100% calc(100% - var(--kd)) no-repeat,
+    linear-gradient(color-mix(in srgb, var(--kbg) 55%, #000), color-mix(in srgb, var(--kbg) 40%, #000));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(0,0,0,.45), 0 calc(var(--kd) * .5) calc(var(--kd) * 1.4) rgba(0,0,0,.55);
+  padding-bottom: calc(var(--u, 72px) * .09 + var(--kd)); transition: transform .05s, box-shadow .05s, background-size .05s; }
+[data-keys="keycap"] .key.on:not(.blank) { box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 2px var(--accent2), 0 calc(var(--kd) * .5) calc(var(--kd) * 1.4) rgba(0,0,0,.55), 0 0 calc(6px + var(--glow) * 16px) -4px var(--accent2); }
+[data-keys="keycap"] .key.down:not(.blank) { transform: translateY(calc(var(--kd) * .7)); background-size: 100% calc(100% - var(--kd) * .3), 100% 100%;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), inset 0 0 0 1px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.6); }
+[data-keys="keycap"] .cell { box-shadow: inset 0 2px 6px rgba(0,0,0,.5); border-radius: calc(var(--u, 72px) * .09); }
+[data-keys="keycap"] .key.blank { box-shadow: inset 0 2px 6px rgba(0,0,0,.5); }
+.pk-mini.pk-keycap i { border-radius: 3px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.2); }

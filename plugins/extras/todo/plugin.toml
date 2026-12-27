@@ -1,0 +1,8 @@
+id = "todo"
+name = "To-do & Habits"
+version = "0.1.0"
+description = "Checklists, counters with a daily goal, and habits with a streak. Kept on the host computer; keys with the same name share one list, counter or habit."
+author = "Phosphor"
+category = "Widgets"
+command = ["phosphor-todo"]  # built from src/ by cargo
+order = 230  # its place in lists

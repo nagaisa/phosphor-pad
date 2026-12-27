@@ -1,0 +1,14 @@
+/* Holo: a rainbow sheen drifting across each key, and a shimmer line */
+[data-keys="holo"] .key:not(.blank) { border-radius: max(var(--r, 3px), calc(var(--u, 72px) * .08));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 30%, transparent), 0 0 calc(var(--glow) * 16px) -4px var(--halo); }
+[data-keys="holo"] .key:not(.blank)::before { content: ""; position: absolute; z-index: 0; pointer-events: none; top: 0; bottom: 0; left: 0; width: 300%;
+  background: linear-gradient(105deg, rgba(255,0,128,.0) 0%, rgba(255,60,160,.22) 12%, rgba(255,200,60,.2) 20%, rgba(80,255,160,.2) 28%, rgba(60,160,255,.24) 36%, rgba(190,90,255,.22) 44%, rgba(255,0,128,0) 52%,
+    rgba(255,60,160,.22) 62%, rgba(255,200,60,.2) 70%, rgba(80,255,160,.2) 78%, rgba(60,160,255,.24) 86%, rgba(190,90,255,.22) 94%, rgba(255,0,128,0) 100%);
+  mix-blend-mode: screen; animation: holo 9s linear infinite; animation-delay: calc(var(--hd, 0) * -1s); will-change: transform; }
+[data-keys="holo"] .key:nth-child(3n+1) { --hd: 3; } [data-keys="holo"] .key:nth-child(3n+2) { --hd: 6; }
+[data-keys="holo"] .key.on:not(.blank) { box-shadow: inset 0 0 0 2px var(--accent2), 0 0 calc(6px + var(--glow) * 18px) -4px var(--accent2); }
+[data-saver="on"][data-keys="holo"] .key::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { [data-keys="holo"] .key::before { animation: none; } }
+/* pack previews */
+.pk-mini.pk-holo i { background: linear-gradient(105deg, rgba(255,60,160,.35), rgba(80,255,160,.3), rgba(60,160,255,.35)), var(--pk); }
+@keyframes holo { to { transform: translateX(-50%); } }

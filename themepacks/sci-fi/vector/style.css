@@ -1,0 +1,13 @@
+/* Vector: thin, very bright lines and no fill, with a slow afterglow when a key lets go */
+[data-keys="vector"] .key:not(.blank) { border-radius: 0; background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kfg) 85%, #fff), 0 0 calc(2px + var(--glow) * 10px) color-mix(in srgb, var(--accent) 60%, transparent);
+  transition: box-shadow .9s ease-out, background-color .9s ease-out, color .06s; }
+[data-keys="vector"] .key:not(.blank) :is(.k-title, .k-big, .k-val, .k-sub) { text-shadow: 0 0 1px #fff, 0 0 calc(3px + var(--glow) * 10px) var(--accent); }
+[data-keys="vector"] .key .k-glyph { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 calc(2px + var(--glow) * 6px) var(--accent)); }
+[data-keys="vector"] .key.on:not(.blank) { box-shadow: inset 0 0 0 1.5px var(--accent2), inset 0 0 0 3px color-mix(in srgb, var(--accent2) 25%, transparent), 0 0 calc(4px + var(--glow) * 16px) var(--accent2); }
+[data-keys="vector"] .key.down:not(.blank) { transition-duration: 0s; background: color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: inset 0 0 0 2px #fff, 0 0 calc(8px + var(--glow) * 24px) var(--accent); }
+[data-keys="vector"] .cell { box-shadow: none; background: linear-gradient(var(--accent), var(--accent)) center / 3px 1px no-repeat, linear-gradient(var(--accent), var(--accent)) center / 1px 3px no-repeat; opacity: .35; }
+[data-keys="vector"] .key.blank { box-shadow: none; }
+/* pack previews */
+.pk-mini.pk-vector i { background: transparent; box-shadow: inset 0 0 0 1px var(--pa), 0 0 4px var(--pa); }

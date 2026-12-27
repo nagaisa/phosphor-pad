@@ -1,0 +1,15 @@
+id = "frames"
+name = "Shared frames"
+group = "Shared styles"
+version = "1.0.0"
+author = "Phosphor"
+description = "Frames that several looks use"
+order = 3
+
+[styles]
+# Frame → Style. pad: the space round the keys, at least [0] and [1] × the border setting
+frame = [
+  { value = "monitor", label = "Monitor", pad = [0, 1], sizeLabel = "Bezel thickness" },
+  { value = "rack", label = "Rack panel", pad = [0, 1], sizeLabel = "Bezel thickness" },
+  { value = "window", label = "Window", pad = [0.1, 0.5], titleBar = 0.36 },
+]

@@ -1,0 +1,36 @@
+id = "keycaps"
+name = "Keycaps"
+group = "Classic"
+version = "1.0.0"
+author = "Phosphor"
+description = "A mechanical keyboard, caps that go down"
+order = 113
+
+[styles]
+# Settings → Look → Keys → Style
+keyStyle = [
+  { value = "keycap", label = "Keycap" },
+]
+
+[[looks]]
+name = "Keycaps"
+description = "A mechanical keyboard, caps that go down"
+swatch = "#e9e4d8"
+[looks.theme]
+accent = "#e9e4d8"
+accent2 = "#ff7a45"
+textColor = "#2a2724"
+keyColor = "#d9d3c4"
+background = "#1d1f22"
+frame = "none"
+keyStyle = "keycap"
+press = "none"
+bgStyle = "solid"
+scanlines = 0
+glow = 0
+curvature = false
+artStyle = "color"
+titleFont = "system"
+numberFont = "condensed"
+radius = 8
+gap = 10

@@ -1,0 +1,31 @@
+id = "vtubestudio"
+name = "VTube Studio"
+version = "0.1.0"
+description = "Your model's hotkeys and expressions on keys, and switching models, through VTube Studio's plugin API. VTube Studio asks once whether to allow Phosphor."
+author = "Phosphor"
+category = "Streaming"
+command = ["phosphor-vtubestudio"]  # built from src/ by cargo
+order = 210  # its place in lists
+
+# Settings → Plugins → VTube Studio
+[[settings]]
+key = "address"
+label = "Address"
+type = "text"
+default = ""
+placeholder = "ws://127.0.0.1:8001"
+help = "In VTube Studio: Settings → General settings → Start API (allow plugins). The port is shown there; change this only if VTube Studio runs on another computer or port."
+
+[[settings]]
+key = "status"
+label = "Connection"
+type = "link"
+from = "/p/vtubestudio/status"
+help = "The first time, VTube Studio pops up a question about Phosphor: press Allow."
+
+[[settings]]
+key = "forget"
+label = "Permission"
+type = "button"
+from = "/p/vtubestudio/forget"
+text = "Ask VTube Studio again"

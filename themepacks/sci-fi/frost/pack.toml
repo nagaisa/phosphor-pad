@@ -1,0 +1,38 @@
+id = "frost"
+name = "Frost"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Frosted glass over a drifting aurora"
+order = 212
+
+[styles]
+# Settings → Look → Keys → Style
+keyStyle = [
+  { value = "glass", label = "Glass" },
+]
+
+[[looks]]
+name = "Frost"
+description = "Frosted glass over a drifting aurora"
+swatch = "#9fe8ff"
+[looks.theme]
+accent = "#9fe8ff"
+accent2 = "#c59bff"
+textColor = "#f0fbff"
+keyColor = "#0a1a2a"
+background = "#030810"
+frame = "none"
+keyStyle = "glass"
+press = "flash"
+bgStyle = "aurora"
+scanlines = 0
+glow = 55
+curvature = false
+artStyle = "color"
+titleFont = "rounded"
+numberFont = "rounded"
+radius = 14
+gap = 12
+pressFx = "ripple"
+faderStyle = "smooth"

@@ -1,0 +1,70 @@
+/* Meter: LED segments, green to amber to red, lit up to the level */
+.fs-meter .k-track { inset: auto; left: 30%; right: 30%; top: 36%; bottom: 8%;
+  background: repeating-linear-gradient(to top, color-mix(in srgb, var(--kfg) 13%, transparent) 0 calc(8.33% - 2px), transparent 0 8.33%); }
+.fs-meter .k-fill { inset: 0; height: auto; width: auto;
+  background: linear-gradient(to top, #35f56a 0 58%, #ffd23a 58% 83%, #ff4636 83%);
+  -webkit-mask: repeating-linear-gradient(to top, #000 0 calc(8.33% - 2px), transparent 0 8.33%); mask: repeating-linear-gradient(to top, #000 0 calc(8.33% - 2px), transparent 0 8.33%);
+  clip-path: inset(calc(100% - var(--v)) 0 0 0); filter: drop-shadow(0 0 calc(var(--glow) * 5px) rgba(80, 255, 120, .5)); }
+.fs-meter.tall .k-fader-info { bottom: auto; height: 34%; justify-content: center; gap: 2cqh; padding: 6cqw 4cqw 0; }
+.fs-meter.tall .k-fader-info .k-glyph { width: min(30cqw, 14cqh); height: min(30cqw, 14cqh); }
+.fs-meter:not(.tall) .k-track { left: 9%; right: 9%; top: auto; bottom: 14%; height: max(8px, 20cqh);
+  background: repeating-linear-gradient(to right, color-mix(in srgb, var(--kfg) 13%, transparent) 0 calc(8.33% - 2px), transparent 0 8.33%); }
+.fs-meter:not(.tall) .k-fill { left: 0; right: 0; width: auto; background: linear-gradient(to right, #35f56a 0 58%, #ffd23a 58% 83%, #ff4636 83%);
+  -webkit-mask: repeating-linear-gradient(to right, #000 0 calc(8.33% - 2px), transparent 0 8.33%); mask: repeating-linear-gradient(to right, #000 0 calc(8.33% - 2px), transparent 0 8.33%);
+  clip-path: inset(0 calc(100% - var(--v)) 0 0); }
+.fs-meter:not(.tall) .k-fader-info { bottom: 38%; }
+.fs-meter.unit .k-fader-info { padding: 6cqmin 4cqmin 0; justify-content: center; gap: 4cqmin; }
+.fs-meter.unit .k-fader-info .k-glyph { width: 26cqmin; height: 26cqmin; }
+.fs-meter .k-fader-info .k-val { text-shadow: 0 0 calc(var(--glow) * 8px) var(--halo); }
+.fs-meter .k-fader-info .k-title { text-shadow: 0 0 calc(var(--glow) * 6px) var(--halo); }
+/* Groove: a hairline with a bright filled part and a round knob */
+.fs-groove .k-track { inset: auto; left: 50%; top: 38%; bottom: 10%; width: max(3px, 2.4cqw); transform: translateX(-50%); border-radius: 99px; background: color-mix(in srgb, var(--kfg) 20%, transparent); }
+.fs-groove .k-fill { left: 0; right: 0; bottom: 0; height: var(--v); border-radius: inherit; background: var(--accent); box-shadow: 0 0 calc(2px + var(--glow) * 8px) var(--accent); }
+.fs-groove .k-knob { display: block; position: absolute; left: 50%; bottom: var(--v); width: max(14px, 22cqmin); aspect-ratio: 1; transform: translate(-50%, 50%); border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff, color-mix(in srgb, var(--accent) 35%, #ddd) 60%); box-shadow: 0 2px 6px rgba(0,0,0,.6), 0 0 0 max(2px, 1.4cqmin) color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: bottom .08s linear, left .08s linear; }
+.fs-groove.tall .k-fader-info { bottom: auto; height: 36%; justify-content: center; gap: 2cqh; padding: 6cqw 4cqw 0; }
+.fs-groove.tall .k-fader-info .k-glyph { width: min(30cqw, 14cqh); height: min(30cqw, 14cqh); }
+.fs-groove:not(.tall) .k-track { left: 12%; right: 12%; top: auto; bottom: 22%; width: auto; height: max(3px, 2.4cqh); transform: none; }
+.fs-groove:not(.tall) .k-fill { top: 0; bottom: 0; right: auto; height: auto; width: var(--v); background: var(--accent); }
+.fs-groove:not(.tall) .k-knob { bottom: 50%; left: var(--v); width: auto; height: max(14px, 22cqmin); }
+.fs-groove:not(.tall) .k-fader-info { bottom: 42%; }
+.fs-groove.unit .k-fader-info { padding: 6cqmin 4cqmin 0; justify-content: center; gap: 4cqmin; }
+.fs-groove.unit .k-fader-info .k-glyph { width: 26cqmin; height: 26cqmin; }
+.fs-groove .k-fader-info .k-val { text-shadow: 0 0 calc(var(--glow) * 8px) var(--halo); }
+.fs-groove .k-fader-info .k-title { text-shadow: 0 0 calc(var(--glow) * 6px) var(--halo); }
+
+/* Smooth: a rounded well filling with a soft glow and a bright edge */
+.fs-smooth .k-track { inset: auto; left: 22%; right: 22%; top: 36%; bottom: 8%; border-radius: max(6px, 9cqw); overflow: hidden;
+  background: color-mix(in srgb, var(--kbg) 50%, #000); box-shadow: inset 0 2px 6px rgba(0,0,0,.75), 0 0 0 1px color-mix(in srgb, var(--kfg) 14%, transparent); }
+.fs-smooth .k-fill { left: 0; right: 0; bottom: 0; height: var(--v);
+  background: linear-gradient(to top, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 72%, transparent));
+  box-shadow: inset 0 2px 0 var(--accent), 0 0 calc(4px + var(--glow) * 16px) color-mix(in srgb, var(--accent) 55%, transparent); }
+.fs-smooth.tall .k-fader-info { bottom: auto; height: 34%; justify-content: center; gap: 2cqh; padding: 6cqw 4cqw 0; }
+.fs-smooth.tall .k-fader-info .k-glyph { width: min(30cqw, 14cqh); height: min(30cqw, 14cqh); }
+.fs-smooth:not(.tall) .k-track { left: 9%; right: 9%; top: auto; bottom: 14%; height: max(10px, 22cqh); border-radius: 99px; }
+.fs-smooth:not(.tall) .k-fill { top: 0; right: auto; height: auto; width: var(--v);
+  background: linear-gradient(to right, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 72%, transparent));
+  box-shadow: inset -2px 0 0 var(--accent), 0 0 calc(4px + var(--glow) * 16px) color-mix(in srgb, var(--accent) 55%, transparent); }
+.fs-smooth:not(.tall) .k-fader-info { bottom: 40%; }
+.fs-smooth.unit .k-fader-info { padding: 6cqmin 4cqmin 0; justify-content: center; gap: 4cqmin; }
+.fs-smooth.unit .k-fader-info .k-glyph { width: 26cqmin; height: 26cqmin; }
+.fs-smooth .k-fader-info .k-val { text-shadow: 0 0 calc(var(--glow) * 8px) var(--halo); }
+.fs-smooth .k-fader-info .k-title { text-shadow: 0 0 calc(var(--glow) * 6px) var(--halo); }
+/* Blocks: five chunky steps in the phosphor colour, like a battery gauge */
+.fs-blocks .k-track { inset: auto; left: 24%; right: 24%; top: 36%; bottom: 8%;
+  background: repeating-linear-gradient(to top, color-mix(in srgb, var(--kfg) 12%, transparent) 0 calc(20% - 4px), transparent 0 20%); }
+.fs-blocks .k-fill { inset: 0; height: auto; width: auto; background: var(--accent);
+  -webkit-mask: repeating-linear-gradient(to top, #000 0 calc(20% - 4px), transparent 0 20%); mask: repeating-linear-gradient(to top, #000 0 calc(20% - 4px), transparent 0 20%);
+  clip-path: inset(calc(100% - var(--v)) 0 0 0); filter: drop-shadow(0 0 calc(var(--glow) * 6px) var(--halo)); }
+.fs-blocks.tall .k-fader-info { bottom: auto; height: 34%; justify-content: center; gap: 2cqh; padding: 6cqw 4cqw 0; }
+.fs-blocks.tall .k-fader-info .k-glyph { width: min(30cqw, 14cqh); height: min(30cqw, 14cqh); }
+.fs-blocks:not(.tall) .k-track { left: 9%; right: 9%; top: auto; bottom: 14%; height: max(10px, 24cqh);
+  background: repeating-linear-gradient(to right, color-mix(in srgb, var(--kfg) 12%, transparent) 0 calc(20% - 4px), transparent 0 20%); }
+.fs-blocks:not(.tall) .k-fill { left: 0; right: 0; width: auto; background: var(--accent); -webkit-mask: repeating-linear-gradient(to right, #000 0 calc(20% - 4px), transparent 0 20%); mask: repeating-linear-gradient(to right, #000 0 calc(20% - 4px), transparent 0 20%);
+  clip-path: inset(0 calc(100% - var(--v)) 0 0); }
+.fs-blocks:not(.tall) .k-fader-info { bottom: 42%; }
+.fs-blocks.unit .k-fader-info { padding: 6cqmin 4cqmin 0; justify-content: center; gap: 4cqmin; }
+.fs-blocks.unit .k-fader-info .k-glyph { width: 26cqmin; height: 26cqmin; }
+.fs-blocks .k-fader-info .k-val { text-shadow: 0 0 calc(var(--glow) * 8px) var(--halo); }
+.fs-blocks .k-fader-info .k-title { text-shadow: 0 0 calc(var(--glow) * 6px) var(--halo); }

@@ -1,0 +1,34 @@
+/* HUD: corner brackets, ticks and a tag with the page name */
+.fx-ripple b { position: absolute; left: var(--fx-x); top: var(--fx-y); width: var(--fx-d); height: var(--fx-d); margin: calc(var(--fx-d) / -2) 0 0 calc(var(--fx-d) / -2); border-radius: 50%;
+  border: 2px solid var(--accent2); background: radial-gradient(circle, transparent 55%, color-mix(in srgb, var(--accent2) 30%, transparent));
+  box-shadow: 0 0 calc(var(--glow) * 14px) var(--accent2); transform: scale(0); opacity: .9; animation: fx-ripple .55s cubic-bezier(.2, .7, .3, 1) forwards; }
+.fx-sweep::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 30%; transform: translateY(-100%);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--accent2) 40%, transparent) 75%, var(--accent2) 92%, transparent);
+  animation: fx-sweep .42s linear forwards; }
+.fx-lock { overflow: visible; }
+.fx-lock b { position: absolute; width: 26%; height: 26%; border: 0 solid var(--accent2); filter: drop-shadow(0 0 calc(var(--glow) * 5px) var(--accent2)); animation: fx-lock .5s cubic-bezier(.2, .8, .3, 1) forwards; }
+.fx-lock b.tl { left: 0; top: 0; border-width: 3px 0 0 3px; --fx-m: -140%, -140%; }
+.fx-lock b.tr { right: 0; top: 0; border-width: 3px 3px 0 0; --fx-m: 140%, -140%; }
+.fx-lock b.bl { left: 0; bottom: 0; border-width: 0 0 3px 3px; --fx-m: -140%, 140%; }
+.fx-lock b.br { right: 0; bottom: 0; border-width: 0 3px 3px 0; --fx-m: 140%, 140%; }
+
+/* ───────── press effects: shockwave, sparks ───────── */
+.fx-shock { overflow: visible; }
+.fx-shock::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--accent2), 0 0 calc(4px + var(--glow) * 14px) var(--accent2);
+  animation: fx-shock .5s cubic-bezier(.1, .7, .3, 1) forwards; }
+@keyframes fx-ripple { to { transform: scale(1); opacity: 0; } }
+@keyframes fx-sweep { to { transform: translateY(340%); } }
+@keyframes fx-lock { 0% { transform: translate(var(--fx-m)); opacity: 0; } 45% { transform: none; opacity: 1; } 75% { opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes fx-shock { from { transform: scale(.92); opacity: 1; } to { transform: scale(1.32); opacity: 0; } }
+/* Horizon: a striped sun setting on a grid floor that rolls towards you */
+.key.fx-glitch { animation: fx-glitch .4s steps(1) both; }
+/* keys that are shaped with clip-path keep their shape while glitching (the tear moves them instead) */
+[data-keys="hex"] .key.fx-glitch, [data-keys="notch"] .key.fx-glitch { animation-name: fx-glitch-shaped; }
+@keyframes fx-glitch {
+  0% { transform: translateX(-4px); clip-path: inset(10% 0 55% 0); filter: hue-rotate(80deg); }
+  15% { transform: translateX(5px); clip-path: inset(50% 0 12% 0); }
+  30% { transform: translateX(-2px); clip-path: inset(0 0 70% 0); filter: hue-rotate(-60deg) saturate(2); }
+  45% { transform: translateX(3px); clip-path: inset(30% 0 30% 0); filter: none; }
+  60% { transform: translateX(-1px); clip-path: none; }
+  100% { transform: none; clip-path: none; filter: none; } }
+@keyframes fx-glitch-shaped { 0% { transform: translateX(-4px); filter: hue-rotate(80deg); } 15% { transform: translateX(5px); } 30% { transform: translateX(-2px); filter: hue-rotate(-60deg) saturate(2); } 45% { transform: translateX(3px); filter: none; } 100% { transform: none; } }

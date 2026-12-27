@@ -1,0 +1,28 @@
+id = "terminal-blue"
+name = "Terminal Blue"
+group = "Classic"
+version = "1.0.0"
+author = "Phosphor"
+description = "Yellow and white on a deep blue screen"
+order = 107
+
+[[looks]]
+name = "Terminal Blue"
+description = "Yellow and white on a deep blue screen"
+swatch = "#ffff55"
+[looks.theme]
+accent = "#ffff55"
+accent2 = "#55ffff"
+textColor = "#ffffff"
+keyColor = "#0f27a8"
+background = "#0b1d8f"
+frame = "terminal"
+keyStyle = "double"
+press = "invert"
+bgStyle = "solid"
+scanlines = 25
+glow = 20
+artStyle = "dither"
+titleFont = "mono"
+radius = 0
+offlineColor = "theme"

@@ -1,0 +1,6 @@
+/* VFD: bright blue-green segments behind a fine grid */
+[data-readout="vfd"] :is(.key .k-big, .key .k-val, .key .g-big, .key .wx-temp, .id-time) {
+  color: #9ffcf0; text-shadow: 0 0 3px #4ff5e0, 0 0 12px rgba(40, 240, 210, .55);
+  -webkit-mask: linear-gradient(90deg, #000 70%, rgba(0,0,0,.55) 70%) 0 0 / 3px 3px, linear-gradient(#000 70%, rgba(0,0,0,.55) 70%) 0 0 / 3px 3px;
+  -webkit-mask-composite: source-in; mask: linear-gradient(90deg, #000 70%, rgba(0,0,0,.55) 70%) 0 0 / 3px 3px, linear-gradient(#000 70%, rgba(0,0,0,.55) 70%) 0 0 / 3px 3px;
+  mask-composite: intersect; font-style: italic; letter-spacing: .04em; }

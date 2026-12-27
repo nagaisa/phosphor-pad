@@ -1,0 +1,38 @@
+id = "nixie"
+name = "Nixie"
+group = "Classic"
+version = "1.0.0"
+author = "Phosphor"
+description = "Orange filament tubes and walnut"
+order = 112
+
+[styles]
+# Text & icons → Numbers drawn as
+readout = [
+  { value = "nixie", label = "Nixie tubes" },
+]
+
+[[looks]]
+name = "Nixie"
+description = "Orange filament tubes and walnut"
+swatch = "#ff8a2b"
+[looks.theme]
+accent = "#ff9a3c"
+accent2 = "#ffd27a"
+keyColor = "#140a04"
+background = "#0a0502"
+frame = "rack"
+frameSize = 20
+keyStyle = "inset"
+press = "flash"
+bgStyle = "solid"
+scanlines = 0
+glow = 60
+curvature = false
+artStyle = "tint"
+titleFont = "condensed"
+numberFont = "narrow"
+radius = 6
+readout = "nixie"
+bootStyle = "lamps"
+faderStyle = "meter"

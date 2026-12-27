@@ -1,0 +1,47 @@
+id = "kdeconnect"
+name = "KDE Connect"
+version = "0.1.0"
+description = "Your phone through KDE Connect: battery and signal, Find My Phone, sending the clipboard, links and text, its notifications (reply or dismiss), and alerts for calls. Pair the phone in KDE Connect first."
+author = "Phosphor"
+category = "System"
+command = ["phosphor-kdeconnect"]  # built from src/ by cargo
+order = 240  # its place in lists
+
+# Settings → Plugins → KDE Connect
+[[settings]]
+key = "status"
+label = "Phones"
+type = "link"
+from = "/p/kdeconnect/status"
+help = "Pair a phone with the KDE Connect app (and KDE's System Settings → KDE Connect). Phosphor uses the phones paired there."
+
+[[settings]]
+key = "calls"
+label = "When the phone rings"
+type = "select"
+default = "card"
+options = [
+  { value = "off", label = "Off" },
+  "@alert-looks",
+]
+help = "Needs the Telephony plugin on in KDE Connect (and its phone permission on the phone)."
+
+[[settings]]
+key = "missed"
+label = "Also show missed calls"
+type = "toggle"
+default = true
+
+[[settings]]
+key = "full"
+label = "Alert when it's fully charged"
+type = "toggle"
+default = false
+help = "The low battery warning is in System Alerts (Phone battery below)."
+
+[[settings]]
+key = "battery_style"
+label = "\"Charged\" alert looks like"
+type = "select"
+default = "card"
+options = ["@alert-looks"]

@@ -1,0 +1,25 @@
+id = "steam"
+name = "Steam"
+version = "0.1.0"
+description = "What you're playing and for how long: this session, today, the last 7 days and in total. Read from Steam's files on the host computer, without an account or key."
+author = "Phosphor"
+category = "Steam"
+command = ["phosphor-steam"]  # built from src/ by cargo
+order = 50  # its place in lists
+
+# Settings → Plugins → Steam
+[[settings]]
+key = "day"
+label = "A new day starts at (hour)"
+type = "number"
+default = 0
+min = 0
+max = 12
+help = "0 is midnight. With 5, playing until 2 at night still counts for the evening before."
+
+[[settings]]
+key = "lookup"
+label = "Look up missing game names"
+type = "toggle"
+default = true
+help = "Games that were uninstalled, or are on a drive that isn't connected, have no name on the host computer. Steam's store is asked for it once, by the game's number."

@@ -1,0 +1,31 @@
+id = "mainframe"
+name = "Mainframe"
+group = "Classic"
+version = "1.0.0"
+author = "Phosphor"
+description = "Rack-mounted console, raised buttons, amber lamps"
+order = 108
+
+[[looks]]
+name = "Mainframe"
+description = "Rack-mounted console, raised buttons, amber lamps"
+swatch = "#ffc35a"
+[looks.theme]
+accent = "#ffc35a"
+accent2 = "#ff6a3d"
+keyColor = "#17120a"
+background = "#0b0905"
+frame = "rack"
+frameSize = 22
+keyStyle = "bevel"
+press = "sink"
+bgStyle = "solid"
+scanlines = 20
+glow = 35
+artStyle = "tint"
+titleFont = "condensed"
+numberFont = "mono"
+radius = 2
+mask = "grille"
+bootStyle = "lamps"
+faderStyle = "meter"

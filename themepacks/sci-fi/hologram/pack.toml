@@ -1,0 +1,40 @@
+id = "hologram"
+name = "Hologram"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Rainbow sheen over glass, colours from the album"
+order = 215
+
+[styles]
+# Settings → Look → Keys → Style
+keyStyle = [
+  { value = "holo", label = "Holo" },
+]
+
+[[looks]]
+name = "Hologram"
+description = "Rainbow sheen over glass, colours from the album"
+swatch = "#c9b6ff"
+[looks.theme]
+accent = "#c9b6ff"
+accent2 = "#7ff0ff"
+textColor = "#ffffff"
+keyColor = "#0d0b1c"
+background = "#05040c"
+frame = "none"
+keyStyle = "holo"
+press = "flash"
+bgStyle = "aurora"
+scanlines = 0
+glow = 60
+curvature = false
+artStyle = "color"
+titleFont = "rounded"
+numberFont = "rounded"
+radius = 12
+gap = 12
+artColor = "both"
+beatGlow = true
+pressFx = "ripple"
+faderStyle = "smooth"

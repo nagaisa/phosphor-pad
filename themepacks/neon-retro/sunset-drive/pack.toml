@@ -1,0 +1,36 @@
+id = "sunset-drive"
+name = "Sunset Drive"
+group = "Neon & retro"
+version = "1.0.0"
+author = "Phosphor"
+description = "A striped sun over a rolling grid"
+order = 302
+
+[styles]
+# Phosphor → Background
+bgStyle = [
+  { value = "horizon", label = "Horizon" },
+]
+
+[[looks]]
+name = "Sunset Drive"
+description = "A striped sun over a rolling grid"
+swatch = "#ff3cac"
+[looks.theme]
+accent = "#ff3cac"
+accent2 = "#ffb000"
+textColor = "#ffe3f4"
+keyColor = "#1a0524"
+background = "#0a0212"
+frame = "none"
+keyStyle = "box"
+press = "flash"
+bgStyle = "horizon"
+scanlines = 25
+glow = 80
+artStyle = "color"
+titleFont = "sans"
+numberFont = "condensed"
+radius = 6
+gap = 10
+pressFx = "sweep"

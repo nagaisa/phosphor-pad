@@ -1,0 +1,33 @@
+id = "instrument"
+name = "Instrument"
+group = "Classic"
+version = "1.0.0"
+author = "Phosphor"
+description = "Readouts set into a dark panel, LCD pixels"
+order = 109
+
+[[looks]]
+name = "Instrument"
+description = "Readouts set into a dark panel, LCD pixels"
+swatch = "#a8f07a"
+[looks.theme]
+accent = "#a8f07a"
+accent2 = "#ffcf4a"
+keyColor = "#0b1408"
+background = "#111410"
+frame = "rack"
+frameSize = 18
+keyStyle = "inset"
+press = "flash"
+bgStyle = "solid"
+scanlines = 10
+glow = 45
+curvature = false
+mask = "lcd"
+artStyle = "mono"
+titleFont = "condensed"
+numberFont = "mono"
+radius = 4
+gap = 10
+bootStyle = "lamps"
+faderStyle = "meter"

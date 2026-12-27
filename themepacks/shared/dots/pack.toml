@@ -1,0 +1,40 @@
+id = "dots"
+name = "Shared dot parts"
+group = "Shared styles"
+version = "1.0.0"
+author = "Phosphor"
+description = "What the dot matrix looks are made of"
+order = 8
+
+[styles]
+# Settings → Look → Keys → Style
+keyStyle = [
+  { value = "widget", label = "Widget" },
+]
+# Text & icons → Numbers drawn as
+readout = [
+  { value = "dotmatrix", label = "Dot matrix" },
+]
+# Keys → Faders
+faderStyle = [
+  { value = "dots", label = "Dots" },
+]
+# Behaviour → Boot style
+bootStyle = [
+  { value = "dots", label = "Dot matrix" },
+]
+# Alerts. size: 1 a strip, 2 a corner or the edges, 3 the whole screen. small: what the editor shows instead
+alert = [
+  { value = "dotmatrix", label = "Dot matrix: dotted letters, blinking light strips", size = 3 },
+]
+
+# "Match the look": the looks this boot screen or alert suits. The lowest order that fits wins.
+[[match]]
+boot = "dots"
+order = 60
+when = [{ keyStyle = ["widget", "dotted"] }, { readout = "dotmatrix" }]
+
+[[match]]
+alert = "dotmatrix"
+order = 100
+when = [{ keyStyle = ["widget", "dotted"] }, { readout = "dotmatrix" }, { strips = ["press", "music"] }]

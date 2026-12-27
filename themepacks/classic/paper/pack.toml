@@ -1,0 +1,47 @@
+id = "paper"
+name = "Paper"
+group = "Classic"
+version = "1.0.0"
+author = "Phosphor"
+description = "Ink on off-white paper, no glow at all"
+order = 111
+
+[styles]
+# Phosphor → Background
+bgStyle = [
+  { value = "paper", label = "Paper" },
+]
+# Alerts. size: 1 a strip, 2 a corner or the edges, 3 the whole screen. small: what the editor shows instead
+alert = [
+  { value = "stamp", label = "Rubber stamp: slammed onto paper", size = 3 },
+]
+
+# "Match the look": the looks this boot screen or alert suits. The lowest order that fits wins.
+[[match]]
+alert = "stamp"
+order = 160
+when = [{ bgStyle = "paper" }]
+
+[[looks]]
+name = "Paper"
+description = "Ink on off-white paper, no glow at all"
+swatch = "#efe8d8"
+[looks.theme]
+accent = "#23201b"
+accent2 = "#c8402e"
+keyColor = "#f7f2e6"
+background = "#ece5d4"
+frame = "none"
+keyStyle = "box"
+press = "invert"
+bgStyle = "paper"
+scanlines = 0
+glow = 0
+curvature = false
+artStyle = "mono"
+titleFont = "typewriter"
+numberFont = "serif"
+statusFont = "typewriter"
+radius = 2
+gap = 10
+offlineColor = "theme"

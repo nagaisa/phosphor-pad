@@ -1,0 +1,16 @@
+id = "faders"
+name = "Shared faders"
+group = "Shared styles"
+version = "1.0.0"
+author = "Phosphor"
+description = "Sliders that several looks use"
+order = 4
+
+[styles]
+# Keys → Faders
+faderStyle = [
+  { value = "meter", label = "LED meter" },
+  { value = "groove", label = "Groove" },
+  { value = "smooth", label = "Smooth" },
+  { value = "blocks", label = "Blocks" },
+]

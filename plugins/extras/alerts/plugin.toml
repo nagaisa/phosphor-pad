@@ -1,0 +1,68 @@
+id = "alerts"
+name = "System Alerts"
+version = "0.1.0"
+description = "A hazard warning over the deck when something needs attention. Set a limit to 0 to turn that alert off."
+author = "Phosphor"
+category = "Widgets"
+command = ["phosphor-alerts"]  # built from src/ by cargo
+order = 90  # its place in lists
+
+# Settings → Plugins → System Alerts
+[[settings]]
+key = "style"
+label = "Show as"
+type = "select"
+default = "full"
+options = ["@alert-looks"]
+
+[[settings]]
+key = "temp"
+label = "CPU temperature (°C)"
+type = "number"
+default = 95
+min = 0
+max = 110
+help = "Many processors run up to 95° under heavy load by design."
+
+[[settings]]
+key = "memory"
+label = "Memory used (%)"
+type = "number"
+default = 95
+min = 0
+max = 110
+help = ""
+
+[[settings]]
+key = "disk"
+label = "Disk used (%)"
+type = "number"
+default = 95
+min = 0
+max = 110
+help = "The disk your home folder is on."
+
+[[settings]]
+key = "cpu"
+label = "CPU load (%)"
+type = "number"
+default = 0
+min = 0
+max = 110
+help = "Only after a full minute above the limit. Off by default: games and exports do this normally."
+
+[[settings]]
+key = "phone"
+label = "Phone battery below (%)"
+type = "number"
+default = 15
+min = 0
+max = 110
+help = "Phones paired in KDE Connect, while they're in reach and not charging."
+
+[[settings]]
+key = "test"
+label = "Try it"
+type = "button"
+from = "/p/alerts/test"
+text = "Show a test alert"

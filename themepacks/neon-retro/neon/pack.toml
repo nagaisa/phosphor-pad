@@ -1,0 +1,27 @@
+id = "neon"
+name = "Neon"
+group = "Neon & retro"
+version = "1.0.0"
+author = "Phosphor"
+description = "Hot pink tubes, cyan when lit"
+order = 303
+
+[[looks]]
+name = "Neon"
+description = "Hot pink tubes, cyan when lit"
+swatch = "#ff2bd6"
+[looks.theme]
+accent = "#ff2bd6"
+accent2 = "#2bf3ff"
+keyColor = "#12021a"
+background = "#05010a"
+frame = "none"
+keyStyle = "double"
+press = "flash"
+bgStyle = "dots"
+scanlines = 15
+glow = 90
+artStyle = "color"
+titleFont = "rounded"
+radius = 10
+pressFx = "ripple"

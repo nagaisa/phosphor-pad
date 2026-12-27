@@ -1,0 +1,31 @@
+id = "deep-sea"
+name = "Deep Sea"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Teal sonar in dark water"
+order = 210
+
+[[looks]]
+name = "Deep Sea"
+description = "Teal sonar in dark water"
+swatch = "#2fe0c8"
+[looks.theme]
+accent = "#2fe0c8"
+accent2 = "#7aa8ff"
+keyColor = "#01121a"
+background = "#00070c"
+frame = "none"
+keyStyle = "pill"
+press = "sink"
+bgStyle = "radar"
+scanlines = 25
+glow = 65
+grain = 20
+rollbar = true
+artStyle = "tint"
+titleFont = "rounded"
+radius = 8
+pressFx = "ripple"
+offlineStyle = "caution"
+offlineColor = "theme"

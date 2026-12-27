@@ -1,0 +1,36 @@
+id = "hud"
+name = "Shared HUD parts"
+group = "Shared styles"
+version = "1.0.0"
+author = "Phosphor"
+description = "The HUD keys, frame, boot screen and alert"
+order = 7
+
+[styles]
+# Settings → Look → Keys → Style
+keyStyle = [
+  { value = "hud", label = "HUD corners" },
+]
+# Frame → Style. pad: the space round the keys, at least [0] and [1] × the border setting
+frame = [
+  { value = "hud", label = "HUD", pad = [0.12, 0.6] },
+]
+# Behaviour → Boot style
+bootStyle = [
+  { value = "hud", label = "HUD" },
+]
+# Alerts. size: 1 a strip, 2 a corner or the edges, 3 the whole screen. small: what the editor shows instead
+alert = [
+  { value = "hud", label = "HUD: brackets lock on, a ring turning behind", size = 3 },
+]
+
+# "Match the look": the looks this boot screen or alert suits. The lowest order that fits wins.
+[[match]]
+boot = "hud"
+order = 20
+when = [{ frame = "hud" }, { keyStyle = "hud" }]
+
+[[match]]
+alert = "hud"
+order = 20
+when = [{ frame = "hud" }, { keyStyle = "hud" }]

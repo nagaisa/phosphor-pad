@@ -1,0 +1,30 @@
+name: Feature request
+description: An idea for Phosphor, a plugin or a look
+labels: [enhancement]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What would you like to do?
+      description: What it's for helps more than how it should work
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options:
+        - A new action or plugin
+        - A look or theme pack
+        - The deck or editor
+        - Support for another system or desktop
+        - Something else
+  - type: input
+    id: system
+    attributes:
+      label: Your system, if it matters
+      placeholder: Arch, GNOME, Wayland

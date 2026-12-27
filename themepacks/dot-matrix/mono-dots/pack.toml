@@ -1,0 +1,37 @@
+id = "mono-dots"
+name = "Mono Dots"
+group = "Dot matrix"
+version = "1.0.0"
+author = "Phosphor"
+description = "Black and white, grey cards, one red dot; light strips that follow the music"
+order = 401
+
+[[looks]]
+name = "Mono Dots"
+description = "Black and white, grey cards, one red dot; light strips that follow the music"
+swatch = "#f2f2f2"
+[looks.theme]
+accent = "#f2f2f2"
+accent2 = "#ff2a1f"
+textColor = "#f2f2f2"
+keyColor = "#0b0b0b"
+background = "#000000"
+frame = "none"
+keyStyle = "widget"
+press = "sink"
+bgStyle = "solid"
+scanlines = 0
+glow = 0
+curvature = false
+flicker = false
+mask = "none"
+artStyle = "mono"
+titleFont = "mono"
+numberFont = "mono"
+radius = 18
+gap = 10
+readout = "dotmatrix"
+faderStyle = "dots"
+strips = "music"
+bootStyle = "dots"
+pressFx = "none"

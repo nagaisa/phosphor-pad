@@ -1,0 +1,31 @@
+id = "p1-green"
+name = "P1 Green"
+group = "Classic"
+version = "1.0.0"
+author = "Phosphor"
+description = "Classic green phosphor terminal"
+order = 102
+
+[styles]
+# Behaviour → Boot style
+bootStyle = [
+  { value = "tube", label = "Picture tube" },
+]
+
+[[looks]]
+name = "P1 Green"
+description = "Classic green phosphor terminal"
+swatch = "#33ff66"
+[looks.theme]
+accent = "#33ff66"
+keyColor = "#061008"
+background = "#020503"
+frame = "terminal"
+keyStyle = "box"
+press = "invert"
+bgStyle = "grid"
+scanlines = 35
+glow = 55
+artStyle = "dither"
+titleFont = "mono"
+radius = 3

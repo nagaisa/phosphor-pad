@@ -1,0 +1,44 @@
+/* ───────── more backgrounds ───────── */
+[data-bg="mosaic"] .live { background-image: var(--mosaic); background-size: 240px 240px; image-rendering: pixelated; }
+/* Teletext: a coloured block across the top of each key in the 8-colour palette, double-height titles */
+[data-keys="teletext"] .key:not(.blank) { --tt: #ffff00; border-radius: 0; box-shadow: none; padding-top: calc(var(--u, 72px) * .2);
+  background: linear-gradient(var(--tt), var(--tt)) 0 0 / 100% calc(var(--u, 72px) * .12) no-repeat, var(--kbg); }
+[data-keys="teletext"] .key:nth-child(7n+1) { --tt: #ff2a2a; } [data-keys="teletext"] .key:nth-child(7n+2) { --tt: #2aff2a; }
+[data-keys="teletext"] .key:nth-child(7n+3) { --tt: #ffff2a; } [data-keys="teletext"] .key:nth-child(7n+4) { --tt: #3a5bff; }
+[data-keys="teletext"] .key:nth-child(7n+5) { --tt: #ff2aff; } [data-keys="teletext"] .key:nth-child(7n+6) { --tt: #2affff; }
+[data-keys="teletext"] .key:nth-child(7n) { --tt: #ffffff; }
+[data-keys="teletext"] .key:not(.blank) .k-title { transform: scaleY(1.5); transform-origin: 50% 60%; letter-spacing: .04em; text-shadow: none; }
+[data-keys="teletext"] .key.on:not(.blank) { background: linear-gradient(var(--tt), var(--tt)) 0 0 / 100% 100% no-repeat; color: #000; --kfg: #000; }
+[data-keys="teletext"] .key.down:not(.blank) { filter: invert(1); }
+[data-keys="teletext"] .cell { box-shadow: none; background: linear-gradient(color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent) 20%, transparent)) 0 0 / 100% 2px no-repeat; }
+[data-keys="teletext"] .key.blank { box-shadow: none; }
+.pk-mini.pk-teletext i { background: linear-gradient(#ff2a2a, #ff2a2a) 0 0 / 100% 4px no-repeat, var(--pk); }
+.pk-mini.pk-teletext i + i { background: linear-gradient(#2aff2a, #2aff2a) 0 0 / 100% 4px no-repeat, var(--pk); }
+
+/* breaking news: a lower third over the dimmed deck */
+.al-news { --nr: #d8202a; position: fixed; inset: 0; display: flex; align-items: flex-end; container-type: size; animation: fade .2s;
+  background: linear-gradient(transparent 30%, rgb(0 0 0 / .75)); }
+.al-news[data-level="done"] { --nr: var(--accent2, var(--accent)); }
+.nw-third { width: 100%; margin-bottom: max(5cqh, 24px); animation: nw-in .45s cubic-bezier(.2, .8, .2, 1); }
+.nw-top { display: flex; align-items: stretch; width: fit-content; max-width: 100%; font: 800 clamp(12px, 2.4cqmin, 20px)/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.nw-tag { padding: .55em 1.1em; background: var(--nr); color: #fff; }
+.al-news[data-level="done"] .nw-tag { color: var(--on-accent, #000); }
+.nw-kick, .nw-clock { padding: .55em 1em; background: #fff; color: #111; }
+.nw-clock { background: #111; color: #fff; font-variant-numeric: tabular-nums; }
+.nw-main { display: flex; align-items: center; gap: 2.4cqmin; padding: 1.6cqmin 3cqmin; background: linear-gradient(90deg, rgb(10 14 24 / .96), rgb(20 28 46 / .94)); border-top: 3px solid var(--nr); color: #fff; }
+.nw-text { flex: 1; min-width: 0; }
+.nw-title { font: 800 clamp(22px, 6cqmin, 64px)/1.08 var(--title-font, var(--mono)); text-transform: uppercase; overflow-wrap: anywhere; }
+.nw-title.long { font-size: clamp(18px, 4.2cqmin, 44px); }
+.nw-sub { margin-top: .3em; font: 600 clamp(12px, 2.6cqmin, 22px)/1.3 var(--mono); opacity: .85; overflow-wrap: anywhere; }
+.nw-btns { flex: none; gap: 8px; }
+.nw-btn { padding: 10px 16px; background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .35); color: #fff; font: 700 14px var(--mono); text-transform: uppercase; cursor: pointer; }
+.nw-btn:last-child { background: #fff; color: #111; }
+.nw-ticker { overflow: hidden; white-space: nowrap; padding: .45em 0; background: #f2f2f2; color: #111; font: 700 clamp(12px, 2.4cqmin, 20px)/1 var(--mono); text-transform: uppercase; }
+.nw-run { display: inline-block; animation: tk-run 18s linear infinite; }
+.al-pfp.pf-news { --pf: clamp(56px, 13cqmin, 120px); --pc: var(--nr); }
+@media (max-width: 640px) { .nw-main { flex-wrap: wrap; } .nw-btns { width: 100%; justify-content: flex-start; } }
+[data-saver="on"] :is(.nw-run) { animation: none; }
+@media (prefers-reduced-motion: reduce) { :is(.nw-run) { animation: none; } }
+/* Ticket: round bites out of both sides and a perforated line */
+.al-news { text-shadow: none; }
+@keyframes nw-in { from { transform: translateX(-100%); } }

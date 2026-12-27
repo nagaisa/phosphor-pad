@@ -1,0 +1,37 @@
+id = "led-sign"
+name = "LED Sign"
+group = "Neon & retro"
+version = "1.0.0"
+author = "Phosphor"
+description = "Dot-matrix letters that pulse with the music"
+order = 311
+
+[styles]
+# Text & icons → Numbers drawn as
+readout = [
+  { value = "led", label = "LED matrix" },
+]
+
+[[looks]]
+name = "LED Sign"
+description = "Dot-matrix letters that pulse with the music"
+swatch = "#ff3b2f"
+[looks.theme]
+accent = "#ff3b2f"
+accent2 = "#ffb000"
+keyColor = "#0c0302"
+background = "#050101"
+frame = "none"
+keyStyle = "plain"
+press = "flash"
+bgStyle = "dots"
+scanlines = 0
+glow = 70
+curvature = false
+artStyle = "mono"
+titleFont = "mono"
+numberFont = "mono"
+radius = 2
+readout = "led"
+beatGlow = true
+faderStyle = "meter"

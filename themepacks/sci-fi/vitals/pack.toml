@@ -1,0 +1,29 @@
+id = "vitals"
+name = "Vitals"
+group = "Sci-fi"
+version = "1.0.0"
+author = "Phosphor"
+description = "Patient monitor: green readouts, red highlights"
+order = 211
+
+[[looks]]
+name = "Vitals"
+description = "Patient monitor: green readouts, red highlights"
+swatch = "#5dff8f"
+[looks.theme]
+accent = "#5dff8f"
+accent2 = "#ff4f6d"
+keyColor = "#020a05"
+background = "#000302"
+frame = "monitor"
+frameSize = 16
+keyStyle = "plain"
+press = "flash"
+bgStyle = "dots"
+scanlines = 20
+glow = 55
+artStyle = "mono"
+titleFont = "sans"
+numberFont = "condensed"
+radius = 4
+pressFx = "sweep"

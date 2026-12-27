@@ -1,0 +1,12 @@
+{
+  "name": "Phosphor",
+  "short_name": "Phosphor",
+  "description": "Retro terminal macro deck",
+  "start_url": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#121315",
+  "theme_color": "#121315",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

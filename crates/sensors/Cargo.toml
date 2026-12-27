@@ -1,0 +1,12 @@
+[package]
+name = "phosphor-sensors"
+description = "Reads the computer's CPU, memory, temperature, graphics card, network and disks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+phosphor-sdk.workspace = true
+parking_lot.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

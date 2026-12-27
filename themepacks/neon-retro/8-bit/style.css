@@ -1,0 +1,23 @@
+/* Pixel: stepped corners and a chunky outline, like 8-bit game buttons */
+[data-keys="pixel"] .key:not(.blank) { --p: max(3px, calc(var(--u, 72px) * .05)); --pc: var(--edge); border-radius: 0; box-shadow: none;
+  clip-path: polygon(0 calc(var(--p) * 2), var(--p) calc(var(--p) * 2), var(--p) var(--p), calc(var(--p) * 2) var(--p), calc(var(--p) * 2) 0,
+    calc(100% - var(--p) * 2) 0, calc(100% - var(--p) * 2) var(--p), calc(100% - var(--p)) var(--p), calc(100% - var(--p)) calc(var(--p) * 2), 100% calc(var(--p) * 2),
+    100% calc(100% - var(--p) * 2), calc(100% - var(--p)) calc(100% - var(--p) * 2), calc(100% - var(--p)) calc(100% - var(--p)), calc(100% - var(--p) * 2) calc(100% - var(--p)), calc(100% - var(--p) * 2) 100%,
+    calc(var(--p) * 2) 100%, calc(var(--p) * 2) calc(100% - var(--p)), var(--p) calc(100% - var(--p)), var(--p) calc(100% - var(--p) * 2), 0 calc(100% - var(--p) * 2)); }
+[data-keys="pixel"] .key:not(.blank)::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  background: linear-gradient(var(--pc), var(--pc)) 50% 0 / calc(100% - var(--p) * 4) var(--p) no-repeat,
+    linear-gradient(var(--pc), var(--pc)) 50% 100% / calc(100% - var(--p) * 4) var(--p) no-repeat,
+    linear-gradient(var(--pc), var(--pc)) 0 50% / var(--p) calc(100% - var(--p) * 4) no-repeat,
+    linear-gradient(var(--pc), var(--pc)) 100% 50% / var(--p) calc(100% - var(--p) * 4) no-repeat,
+    linear-gradient(var(--pc), var(--pc)) var(--p) var(--p) / var(--p) var(--p) no-repeat,
+    linear-gradient(var(--pc), var(--pc)) calc(100% - var(--p)) var(--p) / var(--p) var(--p) no-repeat,
+    linear-gradient(var(--pc), var(--pc)) var(--p) calc(100% - var(--p)) / var(--p) var(--p) no-repeat,
+    linear-gradient(var(--pc), var(--pc)) calc(100% - var(--p)) calc(100% - var(--p)) / var(--p) var(--p) no-repeat,
+    /* a darker shade along the bottom inside edge */
+    linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)) 50% calc(100% - var(--p)) / calc(100% - var(--p) * 4) var(--p) no-repeat; }
+[data-keys="pixel"] .key.on:not(.blank) { --pc: var(--accent2); background: color-mix(in srgb, var(--accent2) 16%, var(--kbg)); }
+[data-keys="pixel"] .cell { border-radius: 0; box-shadow: none; background: linear-gradient(color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--accent) 14%, transparent)) center / 4px 4px no-repeat; }
+[data-keys="pixel"] .key.blank { box-shadow: none; }
+/* pack previews */
+.pk-mini.pk-pixel i { clip-path: polygon(0 3px, 2px 3px, 2px 2px, 3px 2px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 3px, 100% 3px,
+  100% calc(100% - 3px), calc(100% - 2px) calc(100% - 3px), calc(100% - 2px) calc(100% - 2px), calc(100% - 3px) calc(100% - 2px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 3px), 0 calc(100% - 3px)); }

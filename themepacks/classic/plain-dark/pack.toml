@@ -1,0 +1,34 @@
+id = "plain-dark"
+name = "Plain Dark"
+group = "Classic"
+version = "1.0.0"
+author = "Phosphor"
+description = "Dark and clean: no tiles, no effects"
+order = 101
+
+[[looks]]
+name = "Plain Dark"
+description = "Dark and clean: no tiles, no effects"
+swatch = "#6ea8fe"
+[looks.theme]
+# the same as starting_theme() in src/store.rs
+accent = "#e4e6ea"
+accent2 = "#6ea8fe"
+textColor = "#f2f3f5"
+keyColor = "#121315"
+background = "#121315"
+frame = "none"
+keyStyle = "plain"
+bgStyle = "solid"
+press = "sink"
+radius = 10
+scanlines = 0
+glow = 0
+curvature = false
+artStyle = "color"
+titleFont = "system"
+statusFont = "system"
+caps = false
+bootStyle = "quick"
+offlineStyle = "simple"
+offlineColor = "theme"

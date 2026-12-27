@@ -1,0 +1,12 @@
+/* Widget: soft grey cards with big round corners, flat, the lit ones marked with a red dot */
+html[data-light="on"][data-keys="dotted"] .key:not(.blank) { box-shadow: none; }
+/* Dotted: no fill, an outline of round dots and a faint dot grid inside */
+[data-keys="dotted"] .key:not(.blank) { border-radius: max(var(--r, 3px), calc(var(--u, 72px) * .16)); box-shadow: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--kfg) 10%, transparent) 1px, transparent 1.5px) 50% 50% / max(7px, calc(var(--u, 72px) * .09)) max(7px, calc(var(--u, 72px) * .09)), var(--kbg);
+  outline: max(2px, calc(var(--u, 72px) * .03)) dotted color-mix(in srgb, var(--kfg) 70%, transparent); outline-offset: calc(var(--u, 72px) * -.05); }
+[data-keys="dotted"] .key:not(.blank) :is(.k-title, .k-big, .k-val, .k-sub) { text-shadow: none; }
+[data-keys="dotted"] .key.on:not(.blank) { outline-color: var(--accent2); box-shadow: none; }
+[data-keys="dotted"] .key.down:not(.blank) { background-color: color-mix(in srgb, var(--kfg) 12%, var(--kbg)); }
+[data-keys="dotted"] .cell, [data-keys="dotted"] .key.blank { box-shadow: none; border-radius: calc(var(--u, 72px) * .16); }
+.pk-mini.pk-dotted i { box-shadow: none; background: transparent; border-radius: 5px; outline: 2px dotted color-mix(in srgb, var(--pt) 75%, transparent); outline-offset: -3px; }
+.pk-mini.pk-dotted i.on { outline-color: var(--pa2); }

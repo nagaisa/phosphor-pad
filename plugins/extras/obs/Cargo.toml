@@ -1,0 +1,18 @@
+[package]
+name = "phosphor-obs"
+description = "OBS Studio plugin for Phosphor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+phosphor-sdk = { workspace = true }
+anyhow.workspace = true
+base64.workspace = true
+futures-util.workspace = true
+parking_lot.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+tracing.workspace = true

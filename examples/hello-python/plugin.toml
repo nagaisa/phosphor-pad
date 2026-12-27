@@ -1,0 +1,41 @@
+# An external Phosphor plugin: any program that reads and writes JSON lines.
+# Install: zip this folder and use Settings → Plugins → Install .zip,
+# or copy the folder into data/plugins/ and press Rescan.
+id = "hello-python"
+name = "Hello Python"
+version = "1.0.0"
+description = "Example plugin written in Python: a greeting, a dice roller and a live ticker."
+author = "Phosphor examples"
+category = "Hello Python"
+command = ["python3", "-u", "main.py"]
+# update_url = "https://example.com/hello-python/latest.json"   # {"version": "1.1.0", "download": "hello-python-1.1.0.zip"}
+
+# Plugin-wide settings, shown under Settings → Plugins.
+[[settings]]
+key = "greeting"
+label = "Greeting"
+type = "text"
+default = "Hello"
+
+[[actions]]
+id = "greet"
+name = "Say Hello"
+icon = "i:message"
+description = "Shows a greeting on the deck."
+fields = [{ key = "name", label = "Name", type = "text", default = "world" }]
+
+[[actions]]
+id = "dice"
+name = "Roll Dice"
+icon = "🎲"
+description = "Press to roll. The result shows on the key."
+live = true
+fields = [{ key = "sides", label = "Sides", type = "select", default = "6", options = [
+  { value = "6", label = "D6" }, { value = "12", label = "D12" }, { value = "20", label = "D20" } ] }]
+
+[[actions]]
+id = "ticker"
+name = "Uptime Ticker"
+icon = "i:clock"
+description = "Counts the seconds since the key appeared. Press to reset."
+live = true

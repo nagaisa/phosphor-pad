@@ -1,0 +1,44 @@
+id = "weather"
+name = "Weather"
+version = "0.1.0"
+description = "Current weather and forecast from Open-Meteo (free, no account). Only your location is sent."
+author = "Phosphor"
+category = "Widgets"
+command = ["phosphor-weather"]  # built from src/ by cargo
+order = 110  # its place in lists
+
+# Settings → Plugins → Weather
+[[settings]]
+key = "location"
+label = "Location"
+type = "text"
+placeholder = "e.g. London, or 51.5, -0.12"
+help = "A town or city (or latitude, longitude). Keys use this unless you give them their own. Also shown on the status line."
+
+[[settings]]
+key = "units"
+label = "Units"
+type = "select"
+default = "metric"
+options = [
+  { value = "metric", label = "°C, km/h" },
+  { value = "imperial", label = "°F, mph" },
+]
+
+[[settings]]
+key = "refresh"
+label = "Refresh every"
+type = "select"
+default = "15"
+options = [
+  { value = "5", label = "5 minutes" },
+  { value = "15", label = "15 minutes" },
+  { value = "30", label = "30 minutes" },
+  { value = "60", label = "1 hour" },
+]
+
+[[settings]]
+key = "status_place"
+label = "City name on the status line"
+type = "toggle"
+default = true

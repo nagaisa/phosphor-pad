@@ -1,0 +1,100 @@
+[workspace]
+members = ["crates/*", "plugins/base/*", "plugins/extras/*"]
+default-members = [".", "crates/*", "plugins/base/*", "plugins/extras/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+phosphor-sdk = { path = "crates/sdk" }
+phosphor-sensors = { path = "crates/sensors" }
+anyhow = "1.0.105"
+axum = { version = "0.8.9", features = ["ws"] }
+base64 = "0.23.1"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+chrono-tz = "0.10"
+clap = { version = "4.6.10", features = ["derive"] }
+flate2 = "1.1.11"
+futures-util = "0.3.34"
+gethostname = "1.1.0"
+hex = "0.4.3"
+hmac = "0.13.0"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+indexmap = "2.15.0"
+libc = "0.2"
+mime_guess = "2.0.5"
+parking_lot = "0.13.0"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+rand = "0.10.5"
+rcgen = { version = "0.14", features = ["x509-parser"] }
+regex = "1.13.2"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "query", "form"] }
+roxmltree = "0.21.3"
+rrule = "0.14"
+rustfft = "6.4.1"
+rustls = "0.23"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+sha1 = "0.11.0"
+sha2 = "0.11.3"
+time = "0.3"
+tokio = { version = "1.54.2", features = ["full"] }
+tokio-rustls = "0.26"
+tokio-tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
+toml = "1.2.3"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+unicode-normalization = "0.1.26"
+url = "2.5.9"
+zbus = { version = "6.6.0", features = ["tokio"] }
+zip = "9.9.0"
+
+[package]
+name = "phosphor"
+description = "Retro-terminal macro deck in your browser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# The server itself. Everything a key can do comes from plugins/.
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+base64.workspace = true
+chrono.workspace = true
+clap.workspace = true
+flate2.workspace = true
+futures-util.workspace = true
+gethostname.workspace = true
+hex.workspace = true
+hmac.workspace = true
+indexmap.workspace = true
+mime_guess.workspace = true
+parking_lot.workspace = true
+phosphor-sdk.workspace = true
+qrcode.workspace = true
+rand.workspace = true
+rcgen.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+time.workspace = true
+tokio.workspace = true
+tokio-rustls.workspace = true
+toml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+url.workspace = true
+zbus.workspace = true
+zip.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[profile.release]
+strip = true

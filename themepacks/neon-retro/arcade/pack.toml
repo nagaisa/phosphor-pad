@@ -1,0 +1,41 @@
+id = "arcade"
+name = "Arcade"
+group = "Neon & retro"
+version = "1.0.0"
+author = "Phosphor"
+description = "Chunky buttons in a starry cabinet"
+order = 304
+
+[styles]
+# Alerts. size: 1 a strip, 2 a corner or the edges, 3 the whole screen. small: what the editor shows instead
+alert = [
+  { value = "arcade", label = "Arcade: turning rays and pixel letters", size = 3 },
+]
+
+# "Match the look": the looks this boot screen or alert suits. The lowest order that fits wins.
+[[match]]
+alert = "arcade"
+order = 110
+when = [{ keyStyle = "pixel" }, { bootStyle = "arcade" }]
+
+[[looks]]
+name = "Arcade"
+description = "Chunky buttons in a starry cabinet"
+swatch = "#ffe14d"
+[looks.theme]
+accent = "#ffe14d"
+accent2 = "#ff3ccf"
+keyColor = "#14061e"
+background = "#06020c"
+frame = "none"
+keyStyle = "bevel"
+press = "sink"
+bgStyle = "stars"
+scanlines = 35
+glow = 60
+mask = "grille"
+artStyle = "dither"
+titleFont = "condensed"
+numberFont = "condensed"
+radius = 10
+bootStyle = "arcade"

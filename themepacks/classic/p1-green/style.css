@@ -1,0 +1,7 @@
+/* tube */
+.boot-tube { padding: 0; background: #000; animation: bu-off 1.5s steps(30) both; }
+.bu-line { position: absolute; left: 0; right: 0; top: 50%; height: 3px; background: #fff; box-shadow: 0 0 24px 6px var(--accent); animation: bu-line 1s cubic-bezier(.2, .8, .2, 1) both; }
+.bu-glow { position: absolute; inset: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 55%, transparent), transparent); animation: bu-glow 1.5s both; }
+@keyframes bu-line { 0% { transform: scaleX(0); } 45% { transform: scaleX(1); } 70% { transform: none; opacity: 1; } 100% { transform: scaleY(260); opacity: 0; } }
+@keyframes bu-glow { 0%, 45% { opacity: 0; } 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes bu-off { 0%, 72% { background-color: #000; } 100% { background-color: transparent; } }
