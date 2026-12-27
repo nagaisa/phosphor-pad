@@ -4,6 +4,7 @@ description = "Reads the computer's CPU, memory, temperature, graphics card, net
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 
 [dependencies]
 phosphor-sdk.workspace = true

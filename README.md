@@ -35,12 +35,41 @@ Only Plasma on Fedora is tested regularly, so reports from other systems are wel
 
 ## Quick start
 
-You need [Rust](https://rustup.rs) 1.95 or newer and a C compiler, such as `gcc`. In this folder, run:
+In this folder, run:
+
+```sh
+./install-deps.sh
+./build-and-run.sh
+```
+
+The first installs what's needed with your distribution's package manager, and shows you the command before it does anything. It works on Fedora, Debian, Ubuntu, Arch, openSUSE and their relatives. You also need [Rust](https://rustup.rs) 1.95 or newer, and it tells you if yours is missing or too old. The second builds Phosphor and starts it.
+
+<details>
+<summary><b>Or do it by hand</b></summary>
+
+Install a C compiler and `cmake`, plus the tools for sound:
+
+```sh
+# Fedora
+sudo dnf install gcc cmake pulseaudio-utils pipewire-utils
+# Debian, Ubuntu, Mint
+sudo apt install build-essential cmake pulseaudio-utils pipewire-bin
+# Arch
+sudo pacman -S --needed base-devel cmake libpulse pipewire
+# openSUSE
+sudo zypper install gcc cmake pulseaudio-utils pipewire-tools
+```
+
+For hotkeys and typing, add `xdotool` on X11, `ydotool` on Plasma or GNOME with Wayland, or `wtype` on Sway and Hyprland. Then:
 
 ```sh
 cargo build --release
 ./target/release/phosphor
 ```
+
+</details>
+
+Once it's running:
 
 1. **On the host computer,** open <http://localhost:7430>. A short guide helps you pick a look, add ready-made layouts and choose plugins.
 2. **On a phone or tablet** on the same network, scan the QR code the guide shows, or type the address from the terminal. Then enter the **PIN**, which is shown in both places.

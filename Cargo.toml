@@ -6,6 +6,7 @@ default-members = [".", "crates/*", "plugins/base/*", "plugins/extras/*"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+rust-version = "1.95"
 
 [workspace.dependencies]
 phosphor-sdk = { path = "crates/sdk" }
@@ -57,6 +58,7 @@ description = "Retro-terminal macro deck in your browser"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 
 # The server itself. Everything a key can do comes from plugins/.
 [dependencies]

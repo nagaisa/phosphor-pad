@@ -43,7 +43,9 @@ A program can't simply press keys on Linux, so Phosphor uses one of these. It pi
 |---|---|---|
 | X11, any desktop | `xdotool` | |
 | Wayland: Sway, Hyprland, River and similar | `wtype` | |
-| Wayland: KDE Plasma, GNOME | `ydotool` | its service, `ydotoold`, has to be running, and needs permission to use `/dev/uinput` |
+| Wayland: KDE Plasma, GNOME | `ydotool` | version 1.0 or newer; its service, `ydotoold`, has to be running, and needs permission to use `/dev/uinput` |
+
+Debian 12 and Ubuntu 24.04 have a `ydotool` that's too old, and Debian 13 has none. On those you'd have to build a newer one yourself, or use X11.
 
 On Wayland, `xdotool` only reaches older apps that run through XWayland. `ydotool` presses keys by their place on a US keyboard, so with another keyboard layout, typed text can come out wrong.
 
@@ -52,7 +54,7 @@ On Wayland, `xdotool` only reaches older apps that run through XWayland. `ydotoo
 Any current one should do. What can differ:
 
 - **Rust:** you need 1.95 or newer, and many distributions ship an older one. [rustup](https://rustup.rs) always has it.
-- **To build,** you also need a C compiler, such as `gcc`. If the build stops at `aws-lc-sys`, install `cmake` too.
+- **To build,** you also need a C compiler, such as `gcc`, and on some systems `cmake`. `./install-deps.sh` installs those and the tools below on Fedora, Debian, Ubuntu, Arch, openSUSE and their relatives. With `--dry-run` it only shows what it would do.
 - **Without systemd** (Alpine, Void, Artix, Devuan…): **Start when you log in** isn't available, so start Phosphor another way. Decks can only say the computer is shutting down or going to sleep if `elogind` runs.
 - **Firewall:** some, Fedora among them, block other devices until you allow port 7430. With firewalld: `sudo firewall-cmd --add-port=7430/tcp --permanent && sudo firewall-cmd --reload`. With ufw: `sudo ufw allow 7430/tcp`.
 - **ARM,** such as a Raspberry Pi: nothing in the code rules it out, but it hasn't been tried.

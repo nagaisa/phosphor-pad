@@ -4,6 +4,7 @@ description = "Write Phosphor plugins in Rust"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 
 [features]
 # api.http(): a shared HTTP client
