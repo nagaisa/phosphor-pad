@@ -6,7 +6,7 @@ Run Phosphor on your computer, open its address on another device, and you have 
 
 It's built from parts. What keys can do comes from **plugins**, and how the deck looks comes from **theme packs**. Keep the ones you want, change them, or make your own.
 
-![A deck in the Starship look: a clock, CPU and memory, a timer, a visualizer and keys for apps](docs/images/editor.webp)
+![Phosphor on a tablet and a phone: the tablet in the Plain Dark look with a song, a visualizer, a clock, computer stats, a timer and app keys; the phone in the Sunset Drive look with music keys](docs/images/devices.webp)
 
 [Will it work for me?](#will-it-work-for-me) · [Quick start](#quick-start) · [Build your deck](#build-your-deck) · [Make it yours](#make-it-yours) · [Plugins](#plugins) · [Theme packs](#theme-packs) · [Docs](#docs) · [Planned features](#planned-features) · [Bugs and ideas](#bugs-and-ideas)
 
@@ -188,4 +188,6 @@ some of Phosphor's code, tests and documentation was written with AI (Claude,and
 
 ## Licence
 
-Made by nagaisa. [MIT](LICENSE): use it, change it and share it, also in your own projects, as long as you keep the copyright and licence notice with it. Some icons come from Lucide and Feather, under the licences in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Phosphor is released under the [MIT License](LICENSE). Copyright (c) 2026 nagaisa.
+
+Some icons come from Lucide and Feather; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
