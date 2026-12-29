@@ -74,6 +74,8 @@ const DESCRIBE = {
   'widgets.timer': (s, st) => (s.mode === 'reset' ? 'RESET TIMER' : st.sub === 'RUNNING' ? 'STOP TIMER' : 'START TIMER'),
   'timers.countdown': (s, st) => timerCmd(s, st, 'TIMER'),
   'timers.pomodoro': (s, st) => timerCmd(s, st, 'POMODORO'),
+  'timers.timer': (s, st) => (st.alert ? 'STOP TIMER' : 'SET TIMER'),
+  'timers.alarm': (s, st) => (st.alert ? 'STOP ALARM' : 'SET ALARM'),
   'alerts.status': () => 'DISMISS ALERTS',
   'media.lyrics': (s, st) => (s.on_press === 'none' ? null : s.on_press === 'play_pause' ? playPause(st) : 'LYRICS'),
   'notify.last': () => 'MARK READ',

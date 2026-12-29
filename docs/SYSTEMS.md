@@ -70,6 +70,7 @@ PipeWire and PulseAudio both work. Plain ALSA doesn't.
 | volume and mic mute | `wpctl` or `pactl` |
 | volume per app, Arctis channels | `pactl`, which also works with PipeWire |
 | the visualizer, Music Mirror, and looks that move with the music | `pw-record` or `parec` |
+| finding the radio delay (off by default) | `pactl`, `parec` and `ffmpeg` |
 | the Soundboard | `pactl`, and one of `ffmpeg`, `pw-play` or `paplay` |
 
 The tools are usually in packages called `wireplumber`, `pulseaudio-utils` and `pipewire-utils` (or `pipewire-bin`).

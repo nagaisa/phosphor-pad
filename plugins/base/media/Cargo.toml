@@ -16,6 +16,7 @@ indexmap.workspace = true
 mime_guess.workspace = true
 parking_lot.workspace = true
 regex.workspace = true
+reqwest.workspace = true
 serde_json.workspace = true
 sha1.workspace = true
 tokio.workspace = true

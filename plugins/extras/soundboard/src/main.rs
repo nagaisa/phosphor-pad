@@ -19,7 +19,7 @@ use parking_lot::Mutex;
 use serde_json::{json, Value};
 use tokio::sync::{oneshot, watch};
 
-use phosphor_sdk::{run_cmd, Action, Ctx, PluginApi, RouteResponse};
+use phosphor_sdk::{run_cmd, Action, Ctx, Follow, PluginApi, RouteResponse};
 
 const SINK: &str = "phosphor_soundboard";
 const MIC: &str = "phosphor_mic";
@@ -206,6 +206,8 @@ struct Board {
     changed: watch::Sender<u64>,
     /// The sound files in the folder as last scanned, for the keys' dropdown
     sounds: Mutex<Sounds>,
+    /// The sounds uploaded to Phosphor: [{url, name, file}]
+    uploads: Follow,
 }
 
 /// One scan of the sounds folder. It's only scanned at start, when the folder setting changes and on Rescan.
@@ -255,6 +257,8 @@ impl Board {
         if out.is_empty() {
             out.push(json!({"value": "", "label": format!("No sounds in {} yet", s.folder.display())}));
         }
+        // and the sounds uploaded for alarms and alerts
+        out.extend(self.uploads.get().as_array().into_iter().flatten().map(|u| json!({"value": u["url"], "label": format!("{} (uploaded)", u["name"].as_str().unwrap_or(""))})));
         out.push(json!({"value": PATH, "label": "Another file (type its full path)"}));
         out
     }
@@ -267,12 +271,27 @@ impl Board {
         }
     }
 
+    /// An uploaded sound ("/uploads/…"): what Phosphor says about it, or null.
+    fn upload(&self, url: &str) -> Value {
+        self.uploads.get().as_array().and_then(|all| all.iter().find(|u| u["url"] == url).cloned()).unwrap_or_default()
+    }
+
+    /// What a sound is called: its file name without the ending.
+    fn name(&self, file: &str) -> String {
+        let up = self.upload(file.trim());
+        if up.is_null() && file.trim().starts_with("/uploads/") {
+            return String::new(); // deleted
+        }
+        let name = up["name"].as_str().unwrap_or(file.trim());
+        Path::new(name).file_stem().map(|s| s.to_string_lossy().replace(['_', '-'], " ")).unwrap_or_default()
+    }
+
     fn resolve(&self, file: &str) -> Result<PathBuf> {
         let file = file.trim();
         if file.is_empty() {
             bail!("No sound file set");
         }
-        let p = expand(file);
+        let p = self.upload(file)["file"].as_str().map_or_else(|| expand(file), PathBuf::from);
         let p = if p.is_absolute() { p } else { self.folder().join(p) };
         if !p.is_file() {
             bail!("{} not found", p.display());
@@ -573,7 +592,7 @@ fn main() {
 fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
     let (tx, _) = watch::channel(0);
     let board = Arc::new(Board { api: api.clone(), devices: Mutex::default(), ready: Mutex::new(Some("starting".into())),
-        playing: Mutex::default(), generation: AtomicU64::new(1), changed: tx, sounds: Mutex::default() });
+        playing: Mutex::default(), generation: AtomicU64::new(1), changed: tx, sounds: Mutex::default(), uploads: api.follow("phosphor/sounds") });
 
     // the sounds list: scanned once now, then only when the folder setting changes or Rescan is pressed
     {
@@ -670,7 +689,7 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
                 .holds_when("hold_preview")
                 .fields(json!([
                     {"key": "file", "label": "Sound file", "type": "select", "suggest": true, "rescan": "/p/soundboard/rescan",
-                     "help": "The sounds in your sounds folder (Settings → Plugins → Soundboard). MP3, WAV, OGG, FLAC, M4A…"},
+                     "help": "The sounds in your sounds folder (Settings → Plugins → Soundboard), and the ones you uploaded (Settings → Sounds). MP3, WAV, OGG, FLAC, M4A…"},
                     {"key": "path", "label": "Full path", "type": "text", "placeholder": "~/Downloads/airhorn.mp3", "only": {"file": [PATH]}},
                     {"key": "volume", "label": "Volume", "type": "range", "default": 80, "min": 0, "max": 150, "unit": "%"},
                     {"key": "hold_preview", "label": "Hold to preview", "type": "toggle", "default": false,
@@ -737,8 +756,9 @@ async fn paint_play(b: &Arc<Board>, ctx: &Ctx) -> Result<()> {
     let mut rx = b.changed.subscribe();
     let file = Board::key_file(ctx);
     let titled = ctx.key["title"].as_str().is_some_and(|t| !t.is_empty());
-    let name = Path::new(file.trim()).file_stem().map(|s| s.to_string_lossy().replace(['_', '-'], " ")).unwrap_or_default();
+    let mut uploads = b.uploads.watch();
     loop {
+        let name = b.name(&file);
         let found = b.resolve(&file).is_ok();
         let now = b.playing.lock().get(&ctx.key_id).and_then(|l| l.last().map(|p| (p.started, p.length, p.preview)));
         let mut patch = match now {
@@ -764,6 +784,7 @@ async fn paint_play(b: &Arc<Board>, ctx: &Ctx) -> Result<()> {
         let tick = if now.is_some() { Duration::from_millis(250) } else { Duration::from_secs(5) }; // also notices new files
         tokio::select! {
             r = rx.changed() => if r.is_err() { std::future::pending::<()>().await },
+            _ = uploads.changed() => {}
             _ = tokio::time::sleep(tick) => {}
         }
     }

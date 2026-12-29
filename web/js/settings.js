@@ -3,7 +3,7 @@ import { S, mutate, emit, on, gridOf, saveNow, layoutRoot } from './store.js';
 import { tabList, layoutOf, nextTab, locateTab, addLayout, addTabFolder, renameTab, duplicateLayout, deleteLayout, deleteTabFolder, moveTab, nudgeTab, layoutBundle, addLayoutFrom } from './tabs.js';
 import { TEMPLATES, TEMPLATE_GROUPS } from './templates.js';
 import { api } from './api.js';
-import { eventAlertsField } from './alertui.js';
+import { eventAlertsField, soundsPage } from './alertui.js';
 import { alertStyles, previewAlert, previewAlerts, previewEverywhere, showRecent } from './alerts.js';
 import { h, btn, iconBtn, toast, modal, confirmDialog, choiceDialog, promptDialog, field, colorInput, segmented, pickFile, popMenu } from './ui.js';
 import { unsavedLook, isSaved, saveActiveLook, revertLook, completeLook, addLook, addFolder, switchLook, renameLook, duplicateLook, deleteLook, moveLook, moveTo, allLooks, folders, locate } from './looks.js';
@@ -24,7 +24,7 @@ import { allPacks, known, packsInUse, styles, styleOf as styleNamed } from './pa
 // Real CRT phosphor types and a few modern extras.
 const ACCENTS = [['#33ff66', 'P1 green'], ['#7dff4f', 'P39 lime'], ['#ffb000', 'P3 amber'], ['#ff7a1a', 'Orange'], ['#e8f0ec', 'P4 white'],
   ['#5ce1ff', 'Ice'], ['#6d8bff', 'Blue'], ['#ff4fd8', 'Magenta'], ['#ff4d4d', 'Red']];
-const TABS = [['look', 'Look', 'palette'], ['tabs', 'Tabs', 'folder'], ['plugins', 'Plugins', 'plug'], ['device', 'Device', 'cpu'], ['debug', 'Debugging', 'code'], ['connect', 'Connect', 'wifi'], ['security', 'Security', 'lock'], ['backup', 'Backup', 'archive'], ['about', 'About', 'info']];
+const TABS = [['look', 'Look', 'palette'], ['tabs', 'Tabs', 'folder'], ['plugins', 'Plugins', 'plug'], ['sounds', 'Sounds', 'volume-2'], ['device', 'Device', 'cpu'], ['debug', 'Debugging', 'code'], ['connect', 'Connect', 'wifi'], ['security', 'Security', 'lock'], ['backup', 'Backup', 'archive'], ['about', 'About', 'info']];
 
 let open = null;
 
@@ -1289,4 +1289,6 @@ function debugView(again) {
       h('div.row.wrap', {}, btn('Copy log', () => copy(logBox.textContent, 'Log'), { ic: 'clipboard' }))));
 }
 
-const VIEWS = { look: lookView, tabs: tabsView, plugins: pluginsView, device: deviceView, debug: debugView, connect: connectView, security: securityView, backup: backupView, about: aboutView };
+const soundsView = () => h('div', {}, block('Your sounds', 'Sounds you uploaded, for alarms, timers, Twitch alerts and the soundboard. MP3, OGG, WAV, FLAC or M4A, up to 10 MB each.', soundsPage()));
+
+const VIEWS = { look: lookView, tabs: tabsView, plugins: pluginsView, sounds: soundsView, device: deviceView, debug: debugView, connect: connectView, security: securityView, backup: backupView, about: aboutView };

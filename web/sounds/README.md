@@ -1,5 +1,11 @@
 # Sounds
 
-Empty for now: Phosphor has no sound effects of its own. The folder is kept for plugins or theme packs that bring some later. A file put here is served to decks at `/sounds/<name>`.
+A file put here is served to decks at `/sounds/<name>`.
 
-Sounds you choose yourself are kept elsewhere: alert sounds in `data/uploads`, and the Soundboard's in its own folder (`~/Music/Soundboard` unless you change it).
+| File | From | By | Licence |
+|---|---|---|---|
+| `alarm.mp3` | [Short alarm](https://opengameart.org/content/short-alarm) | qubodup | CC0 |
+
+It's what Alarm and Timer keys ring with unless you choose otherwise.
+
+Sounds you choose yourself are kept elsewhere: uploaded ones in `data/uploads`, and the Soundboard's in its own folder (`~/Music/Soundboard` unless you change it).

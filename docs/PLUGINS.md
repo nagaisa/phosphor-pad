@@ -192,7 +192,7 @@ An alert shows on every deck until it's cleared or dismissed.
 
 The same `id` again changes the one that's up. `level` is `done`, or `warn` for a problem; a dismissed warning stays quiet until it's cleared and comes back. `style` is any alert look, or `look` to match the deck's. Let the user choose it with a `select` whose options have `"@alert-looks"`. Looks come and go with theme packs, and one that's gone shows full screen.
 
-It can also have `image` (https), `sound` (an upload, `/uploads/…`) with `volume` and `repeat`, and `buttons`: `[{label, action, settings}]`, which run an action and dismiss the alert. `alert-dismiss` dismisses one by `id`, or all without one.
+It can also have `image` (https), `sound` (an upload, `/uploads/…`, or the built-in `/sounds/alarm.mp3`) with `volume` and `repeat`, and `buttons`: `[{label, action, settings}]`, which run an action and dismiss the alert. `alert-dismiss` dismisses one by `id`, or all without one.
 
 ## Topics
 
@@ -214,6 +214,7 @@ You publish under your own name: `now` from the plugin `tea` is `tea/now`. You f
 | `twitch/stream` | your stream |
 | `phosphor/alerts` | the alerts that are up, and recent ones |
 | `phosphor/look` | the saved look in use |
+| `phosphor/sounds` | the uploaded sounds: `[{url, name, file}]`, with `file` the full path |
 
 ## Web addresses
 

@@ -172,7 +172,7 @@ function layer(list, cls, onDismiss = dismiss, editing = false) {
 }
 
 /** The small heading over an alert: where it came from, the same in every look. */
-const SOURCES = [[/^twitch:live:/, 'Live now'], [/^twitch:/, 'Twitch'], [/^calendar:/, 'Calendar'], [/^timer:/, 'Timer'], [/^todo:/, 'To-do'],
+const SOURCES = [[/^twitch:live:/, 'Live now'], [/^twitch:/, 'Twitch'], [/^calendar:/, 'Calendar'], [/^timer:alarm:/, 'Alarm'], [/^timer:/, 'Timer'], [/^todo:/, 'To-do'],
   [/^(kdeconnect|phone):/, 'Phone'], [/^news:/, 'News'], [/^arctis:/, 'Headset'], [/^sys:/, 'System']];
 const kicker = (a) => SOURCES.find(([re]) => re.test(kindOf(a)))?.[1] || (a.level === 'done' ? 'Alert' : 'Warning');
 /** "1 of 3" when more are waiting behind this one. */

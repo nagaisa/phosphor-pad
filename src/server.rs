@@ -183,6 +183,8 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/qr", get(qr))
         .route("/api/upload", post(upload))
         .route("/uploads/{name}", get(get_upload))
+        .route("/api/sounds", get(sounds_list))
+        .route("/api/sounds/delete", post(sounds_delete))
         .route("/api/iconpacks", get(iconpacks_list).post(iconpacks_import).layer(axum::extract::DefaultBodyLimit::max(400 * 1024 * 1024)))
         .route("/api/iconpacks/{id}", get(iconpack_get).put(iconpack_rename).delete(iconpack_delete))
         .route("/api/iconpacks/{id}/icons", post(iconpack_add))
@@ -458,7 +460,21 @@ async fn put_deck(State(app): State<Arc<App>>, Json(body): Json<Value>) -> ApiRe
     ok(json!({"ok": true, "deck": deck}))
 }
 
-async fn upload(State(app): State<Arc<App>>, headers: HeaderMap, body: Bytes) -> ApiResult {
+/// The uploaded sounds: {sounds: [{url, name, used}]}, for everything that can play one.
+async fn sounds_list(State(app): State<Arc<App>>) -> ApiResult {
+    ok(json!({"sounds": crate::sounds::list(&app)}))
+}
+
+async fn sounds_delete(State(app): State<Arc<App>>, Json(b): Json<Value>) -> ApiResult {
+    if !crate::sounds::delete(&app.data_dir, b["url"].as_str().unwrap_or(""))? {
+        return Err(err(StatusCode::NOT_FOUND, "That sound is gone already"));
+    }
+    crate::sounds::share(&app);
+    ok(json!({"ok": true}))
+}
+
+/// A file as the body; ?name= is what it was called (kept for sounds).
+async fn upload(State(app): State<Arc<App>>, Query(q): Query<HashMap<String, String>>, headers: HeaderMap, body: Bytes) -> ApiResult {
     let ct = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("");
     let ext = match ct.split(';').next().unwrap_or("").trim() {
         "image/png" => "png", "image/jpeg" => "jpg", "image/gif" => "gif", "image/webp" => "webp", "image/svg+xml" => "svg",
@@ -480,6 +496,10 @@ async fn upload(State(app): State<Arc<App>>, headers: HeaderMap, body: Bytes) ->
     let dir = app.data_dir.join("uploads");
     std::fs::create_dir_all(&dir)?;
     std::fs::write(dir.join(&name), &body)?;
+    if ct.starts_with("audio/") {
+        crate::sounds::remember(&app.data_dir, &name, q.get("name").map(String::as_str).unwrap_or(""));
+        crate::sounds::share(&app);
+    }
     ok(json!({"url": format!("/uploads/{name}")}))
 }
 

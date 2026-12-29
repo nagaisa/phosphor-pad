@@ -45,7 +45,7 @@ pub struct Alert<'a> {
     pub style: &'a str,
     /// A picture for it, e.g. a channel's (https only)
     pub image: &'a str,
-    /// An uploaded sound to play on the decks when it comes up ("/uploads/…"), at this volume (0–100).
+    /// A sound to play on the decks when it comes up (uploaded, "/uploads/…", or Phosphor's own, "/sounds/alarm.mp3"), at this volume (0–100).
     pub sound: &'a str,
     pub volume: u8,
     /// Play the sound over and over until the alert is dismissed or cleared.

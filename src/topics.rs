@@ -1,5 +1,5 @@
 //! Values plugins share: one publishes "ytmusic/now", others follow it. The latest value is kept for
-//! whoever follows later. Phosphor publishes a few itself ("phosphor/alerts", "phosphor/look").
+//! whoever follows later. Phosphor publishes a few itself ("phosphor/alerts", "phosphor/look", "phosphor/sounds").
 
 use std::collections::HashMap;
 use std::sync::Arc;

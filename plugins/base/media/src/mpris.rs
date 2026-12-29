@@ -19,8 +19,10 @@ use zbus::{Connection, OwnedVariant, Proxy, Variant};
 const MPRIS: &str = "org.mpris.MediaPlayer2";
 const PATH: &str = "/org/mpris/MediaPlayer2";
 const PLAYER_IFACE: &str = "org.mpris.MediaPlayer2.Player";
+const ENDLESS_US: f64 = 30.0 * 86400.0 * 1e6; // a month: no song or video is that long
+const RADIO_APPS: &[&str] = &["shortwave", "radiotray", "goodvibes", "radio"];
 
-fn now() -> f64 {
+pub fn now() -> f64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }
 
@@ -108,10 +110,38 @@ struct Player {
     status: String,
     metadata: Map<String, Value>,
     position_us: i64,
+    /// Live radio: the position when this song came on, for players that count from when you tuned in.
+    song_from_us: i64,
     at: f64,
     rate: f64,
     last_active: f64,
     task: Option<AbortHandle>,
+    buffer: Buffer,
+    /// The process, for finding its sound. How often it (re)started playing a stream.
+    pid: u32,
+    tune: u64,
+    title_at: f64,
+    /// The measured delay (delay.rs), and how far the clock was ahead of the position then: when the stream
+    /// stalls or jumps, that changes, and the delay with it.
+    delay: Option<(f64, f64)>,
+    /// It was measured, not guessed.
+    measured: bool,
+    /// When a whole-second position was last seen to change (0: not yet), and how often that was looked for in vain.
+    ticked: f64,
+    tick_tries: u32,
+}
+
+/// Some players give a live stream's length as what they have loaded so far (Chromium does after a pause), so it
+/// grows every few seconds, a little ahead of the position.
+#[derive(Default)]
+struct Buffer {
+    growing: bool,
+    /// How often it grew during this song, and when it last did.
+    grew: u32,
+    last: f64,
+    /// How far ahead of the position it was, lately: what's heard is that far behind the station.
+    ahead: Vec<(f64, f64)>,
+    behind: f64,
 }
 
 impl Player {
@@ -125,6 +155,116 @@ impl Player {
         }
         pos
     }
+    /// Some players (Firefox) only give whole seconds, rounded down: up to a second late. Once the moment it changed
+    /// was seen (`find_tick`), the clock goes by that, for as long as what the player says fits.
+    fn set_position(&mut self, us: i64) {
+        if self.ticked > 0.0 {
+            let (is, clock) = (us as f64 / 1e6, self.position_now());
+            if whole(us) && clock > is - 0.1 && clock < is + 1.1 {
+                self.position_us = (clock * 1e6) as i64;
+                self.at = now();
+                return;
+            }
+            self.ticked = 0.0; // skipped, stalled or another song
+            self.tick_tries = 0;
+        }
+        if us + 1_000_000 < self.song_from_us {
+            self.song_from_us = 0; // it does start again for each song, a moment after the title changed
+        }
+        let restarted = us + 1_000_000 < self.position_us;
+        let before = self.behind();
+        self.position_us = us;
+        self.at = now();
+        if restarted {
+            if self.at - self.title_at < 6.0 {
+                self.delay = before.map(|d| (d, self.ahead_of_position())); // only counts each song from 0
+            } else {
+                self.delay = None; // tuned in again
+                self.tune += 1;
+            }
+        }
+    }
+    /// Should the moment its position changes be looked for? Now and then again, as a short stall doesn't show.
+    fn wants_tick(&self) -> bool {
+        self.playing() && self.position_us > 0 && self.tick_tries < 3
+            && if self.ticked > 0.0 { now() - self.ticked > 30.0 } else { whole(self.position_us) }
+    }
+    fn ahead_of_position(&self) -> f64 {
+        self.at - self.position_us as f64 / 1e6
+    }
+    /// The measured delay as it is now.
+    fn behind(&self) -> Option<f64> {
+        self.delay.map(|(d, was)| (d + self.ahead_of_position() - was).max(0.0))
+    }
+    /// New details came in. Notices a length that keeps growing.
+    fn new_metadata(&mut self, md: Map<String, Value>) {
+        let raw = |m: &Map<String, Value>| m.get("mpris:length").and_then(Value::as_f64).unwrap_or(0.0);
+        let same = |k: &str| { let v = m_str(&md, k); !v.is_empty() && v == m_str(&self.metadata, k) };
+        let (was, is) = (raw(&self.metadata), raw(&md));
+        let (same_song, same_station) = (same("xesam:title"), same("xesam:album"));
+        let b = &mut self.buffer;
+        if is >= ENDLESS_US {
+            *b = Buffer::default();
+        } else if was >= ENDLESS_US && is > 0.0 && (same_song || same_station) {
+            (b.growing, b.last) = (true, now()); // the same stream, now with a length: see whether it grows
+        } else if !same_song && !same_station {
+            *b = Buffer::default(); // something else
+        } else if is > was + 1e6 && was > 0.0 && (same_song || b.growing) {
+            b.grew += 1;
+            b.last = now();
+            b.growing |= b.grew >= 2; // once can be a player correcting itself
+        } else if !same_song && !b.growing {
+            b.grew = 0;
+        }
+        self.metadata = md;
+    }
+    /// After the position was read: how far behind the station this is, and whether the length still grows.
+    fn check_buffer(&mut self) {
+        if !self.buffer.growing || !self.playing() {
+            return;
+        }
+        let t = now();
+        let length = self.metadata.get("mpris:length").and_then(Value::as_f64).unwrap_or(0.0);
+        let b = &mut self.buffer;
+        if t - b.last > 40.0 {
+            *b = Buffer::default(); // it stopped: an ordinary song after all
+            return;
+        }
+        b.ahead.retain(|(at, _)| t - at < 20.0);
+        b.ahead.push((t, (length - self.position_us as f64).max(0.0) / 1e6));
+        let most = b.ahead.iter().map(|a| a.1).fold(0.0, f64::max); // it grows in steps: right after one is the real distance
+        if (most - b.behind).abs() > 1.5 {
+            b.behind = most;
+        }
+    }
+    /// The title changed, with the position at `before` (seconds) until then.
+    fn new_song(&mut self, before: f64) {
+        let kept_counting = before > 5.0 && self.position_us as f64 / 1e6 > before - 3.0;
+        self.song_from_us = if is_live(self) && kept_counting { self.position_us } else { 0 };
+    }
+}
+
+fn whole(us: i64) -> bool {
+    us % 1_000_000 == 0
+}
+
+/// How long the song is, in microseconds: 0 when it isn't known, or never ends.
+fn length_us(p: &Player) -> f64 {
+    let l = p.metadata.get("mpris:length").and_then(Value::as_f64).unwrap_or(0.0);
+    if l >= ENDLESS_US || p.buffer.growing { 0.0 } else { l.max(0.0) }
+}
+
+/// Live radio, or another stream with no end. Chromium gives those the longest length there is. Players that
+/// open a web address themselves (VLC, mpv) give none; for a browser that only means it isn't known.
+fn is_live(p: &Player) -> bool {
+    if p.buffer.growing || p.metadata.get("mpris:length").and_then(Value::as_f64).unwrap_or(0.0) >= ENDLESS_US {
+        return true;
+    }
+    let who = format!("{} {}", p.identity, p.bus).to_lowercase();
+    let url = m_str(&p.metadata, "xesam:url");
+    let has_title = !m_str(&p.metadata, "xesam:title").is_empty();
+    length_us(p) == 0.0 && has_title && (RADIO_APPS.iter().any(|a| who.contains(a))
+        || (url.starts_with("http") && ["vlc", "mpv", "celluloid", "audacious", "strawberry", "clementine", "rhythmbox", "elisa", "mpd"].iter().any(|a| who.contains(a))))
 }
 
 pub struct Mpris {
@@ -166,9 +306,11 @@ impl Mpris {
         let w = wanted.trim().to_lowercase();
         let cands: Vec<&Player> = players.values().filter(|p| w.is_empty() || p.identity.to_lowercase().contains(&w) || p.bus.to_lowercase().contains(&w)).collect();
         let playing: Vec<&Player> = cands.iter().copied().filter(|p| p.playing()).collect();
+        // All paused: the one that played last, not another that looks more like music.
+        let paused = playing.is_empty() && cands.iter().any(|p| p.last_active > 0.0);
         let mut pool = if playing.is_empty() { cands } else { playing };
         // Music first: with Spotify and a Twitch stream both playing, the music is what the keys show and control.
-        if prefer_music
+        if prefer_music && !paused
             && let Some(top) = pool.iter().map(|p| music_score(p)).max() {
                 pool.retain(|p| music_score(p) == top);
             }
@@ -212,13 +354,19 @@ impl Mpris {
             _ => String::new(),
         };
         let url = m.get("xesam:url").and_then(Value::as_str).unwrap_or("");
-        let (title, artist) = clean_title(m.get("xesam:title").and_then(Value::as_str).unwrap_or(""), &artist, url);
+        let (mut title, mut artist) = clean_title(m.get("xesam:title").and_then(Value::as_str).unwrap_or(""), &artist, url);
+        let live = is_live(p);
+        // stations send the song as one line, "Artist - Song"
+        if live && artist.is_empty() && !is_youtube(url, &m_str(m, "xesam:title"))
+            && let Some((a, s)) = title.split_once(" - ").filter(|(a, s)| !a.trim().is_empty() && !s.trim().is_empty() && *s != "Twitch") {
+                (artist, title) = (a.trim().to_string(), s.trim().to_string());
+            }
         let mut art = m.get("mpris:artUrl").and_then(Value::as_str).unwrap_or("").to_string();
         if art.is_empty()
             && let Some(id) = youtube_id(url) {
                 art = format!("https://i.ytimg.com/vi/{id}/maxresdefault.jpg"); // no letterbox bars
             }
-        let length = m.get("mpris:length").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let position = if p.position_us >= p.song_from_us { p.position_us - p.song_from_us } else { p.position_us };
         let art = if art.is_empty() { Value::Null } else { json!(art_url(&self.art_token(&art))) };
         json!({
             "title": if title.is_empty() { "Unknown".to_string() } else { title },
@@ -227,14 +375,37 @@ impl Mpris {
             "art": art,
             "playing": p.playing(),
             "status": p.status,
-            "position": (p.position_us as f64 / 1e4).round() / 100.0,
-            "length": (length / 1e4).round() / 100.0,
+            "position": (position as f64 / 1e4).round() / 100.0,
+            "length": (length_us(p) / 1e4).round() / 100.0,
+            "live": live,
+            "behind": p.behind().unwrap_or(p.buffer.behind),
+            "measured": p.delay.is_some() && p.measured,
+            "tune": [p.bus, p.pid, p.tune],
+            "url": if live { url } else { "" },
             "at": (p.at * 1000.0) as i64,
             "rate": if p.playing() { p.rate } else { 0.0 },
             "player": p.identity,
             "ytm": is_ytmusic(url, m.get("xesam:title").and_then(Value::as_str).unwrap_or("")),
             "twitch": super::live::twitch_login(url, m.get("xesam:title").and_then(Value::as_str).unwrap_or("")),
         })
+    }
+
+    /// Still playing since it last tuned in?
+    pub fn tuned(&self, bus: &str, tune: u64) -> bool {
+        self.players.lock().get(bus).is_some_and(|p| p.tune == tune && p.playing())
+    }
+    /// A delay was measured (or guessed, which gives way to anything better) for this player, unless it tuned in anew meanwhile.
+    pub fn set_delay(&self, bus: &str, tune: u64, delay: f64, measured: bool) -> bool {
+        let mut players = self.players.lock();
+        let Some(p) = players.get_mut(bus).filter(|p| p.tune == tune && p.playing()) else { return false };
+        if !measured && (p.delay.is_some() || p.buffer.behind > 0.0) {
+            return true;
+        }
+        p.delay = Some((delay, p.ahead_of_position()));
+        p.measured = measured;
+        drop(players);
+        self.emit();
+        true
     }
 
     pub async fn command(&self, wanted: &str, method: &str, offset: Option<i64>) -> Result<()> {
@@ -328,6 +499,8 @@ impl Mpris {
             let position_us = player.get_property::<i64>("Position").await.unwrap_or(0);
             let rate = player.get_property::<f64>("Rate").await.unwrap_or(1.0);
             let playing = status == "Playing";
+            let dbus = Proxy::new(conn, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus").await?;
+            let pid = dbus.call::<_, _, u32>("GetConnectionUnixProcessID", &(bus.as_str(),)).await.unwrap_or(0);
             let mut changes = props.receive_signal("PropertiesChanged").await?;
             let mut seeks = player.receive_signal("Seeked").await?;
             let me = self.clone();
@@ -341,17 +514,28 @@ impl Mpris {
                             let Ok((iface, vals, _inv)) = m.body().deserialize::<(String, HashMap<String, OwnedVariant>, Vec<String>)>() else { continue };
                             if iface != PLAYER_IFACE { continue }
                             let vals = map_json(&vals);
-                            let mut refresh = false;
+                            let (mut refresh, mut before) = (false, None);
                             {
                                 let mut players = me.players.lock();
                                 let Some(p) = players.get_mut(&bus2) else { break };
                                 if let Some(s) = vals.get("PlaybackStatus").and_then(Value::as_str) {
                                     p.position_us = (p.position_now() * 1e6) as i64;
                                     p.at = now();
+                                    if p.playing() {
+                                        p.last_active = now(); // until now
+                                    }
+                                    if s == "Playing" && !p.playing() {
+                                        p.tune += 1;
+                                        (p.ticked, p.tick_tries) = (0.0, 0);
+                                    }
                                     p.status = s.into();
                                 }
                                 if let Some(Value::Object(md)) = vals.get("Metadata") {
-                                    p.metadata = md.clone();
+                                    if m_str(md, "xesam:title") != m_str(&p.metadata, "xesam:title") {
+                                        before = Some(p.position_now());
+                                        p.title_at = now();
+                                    }
+                                    p.new_metadata(md.clone());
                                     refresh = true;
                                 }
                                 if let Some(r) = vals.get("Rate").and_then(Value::as_f64) {
@@ -364,14 +548,16 @@ impl Mpris {
                             if refresh {
                                 me.read_position(&conn2, &bus2).await;
                             }
+                            if let Some(b) = before && let Some(p) = me.players.lock().get_mut(&bus2) {
+                                p.new_song(b);
+                            }
                             me.emit();
                         }
                         m = seeks.next() => {
                             let Some(m) = m else { break };
                             if let Ok(pos) = m.body().deserialize::<i64>() {
                                 if let Some(p) = me.players.lock().get_mut(&bus2) {
-                                    p.position_us = pos;
-                                    p.at = now();
+                                    p.set_position(pos);
                                 }
                                 me.emit();
                             }
@@ -381,8 +567,8 @@ impl Mpris {
             })
             .abort_handle();
             let old = self.players.lock().insert(bus.clone(), Player {
-                bus: bus.clone(), identity, status, metadata, position_us, at: now(), rate: if rate == 0.0 { 1.0 } else { rate },
-                last_active: if playing { now() } else { 0.0 }, task: Some(task),
+                bus: bus.clone(), identity, status, metadata, position_us, song_from_us: 0, at: now(), rate: if rate == 0.0 { 1.0 } else { rate },
+                last_active: if playing { now() } else { 0.0 }, task: Some(task), buffer: Buffer::default(), pid, tune: 0, title_at: 0.0, delay: None, measured: false, ticked: 0.0, tick_tries: 0,
             });
             if let Some(t) = old.and_then(|o| o.task) {
                 t.abort();
@@ -396,18 +582,50 @@ impl Mpris {
         }
     }
 
-    async fn read_position(&self, conn: &Connection, bus: &str) {
+    async fn read_position(self: &Arc<Self>, conn: &Connection, bus: &str) {
         let pos = match Self::player_proxy(conn, bus, PLAYER_IFACE).await {
             Ok(p) => p.get_property::<i64>("Position").await.unwrap_or(0),
             Err(_) => 0,
         };
         if let Some(p) = self.players.lock().get_mut(bus) {
-            p.position_us = pos;
-            p.at = now();
+            p.set_position(pos);
+            p.check_buffer();
+            if p.wants_tick() {
+                p.tick_tries += 1;
+                let (me, conn, bus) = (self.clone(), conn.clone(), bus.to_string());
+                tokio::spawn(async move { me.find_tick(&conn, &bus).await });
+            }
         }
     }
 
-    async fn poll_positions(&self, conn: &Connection) {
+    /// Watches a whole-second position closely until it goes on by one: then it's exact.
+    async fn find_tick(&self, conn: &Connection, bus: &str) {
+        let Ok(player) = Self::player_proxy(conn, bus, PLAYER_IFACE).await else { return };
+        let mut last = None;
+        for _ in 0..30 {
+            let Ok(pos) = player.get_property::<i64>("Position").await else { return };
+            if !whole(pos) {
+                return;
+            }
+            if last.is_some_and(|l| pos == l + 1_000_000) {
+                let mut players = self.players.lock();
+                let Some(p) = players.get_mut(bus).filter(|p| p.playing()) else { return };
+                let off = (p.position_now() - pos as f64 / 1e6).abs();
+                p.position_us = pos;
+                p.at = now();
+                (p.ticked, p.tick_tries) = (p.at, 0);
+                drop(players);
+                if off > 0.1 {
+                    self.emit();
+                }
+                return;
+            }
+            last = Some(pos);
+            tokio::time::sleep(Duration::from_millis(40)).await;
+        }
+    }
+
+    async fn poll_positions(self: &Arc<Self>, conn: &Connection) {
         let playing: Vec<(String, f64)> = self.players.lock().values().filter(|p| p.playing()).map(|p| (p.bus.clone(), p.position_now())).collect();
         let mut drift = false;
         for (bus, expected) in playing {
@@ -431,7 +649,7 @@ fn richness(p: &Player) -> u8 {
         Some(Value::Number(n)) => n.as_f64().is_some_and(|n| n > 0.0),
         _ => false,
     };
-    has("xesam:artist") as u8 * 4 + has("mpris:artUrl") as u8 * 2 + has("mpris:length") as u8
+    has("xesam:artist") as u8 * 4 + has("mpris:artUrl") as u8 * 2 + (length_us(p) > 0.0) as u8
 }
 
 /// How much a player looks like music: 2 a music app, music site or audio file, 1 a track with an album,
@@ -448,8 +666,7 @@ fn music_score(p: &Player) -> i8 {
         return -1;
     }
     // a YouTube video with no length is a live stream
-    let length = p.metadata.get("mpris:length").and_then(Value::as_i64).unwrap_or(0);
-    if (on("youtube.com") || on("youtu.be")) && host != "music.youtube.com" && length <= 0 && !url.is_empty() {
+    if (on("youtube.com") || on("youtu.be")) && host != "music.youtube.com" && length_us(p) == 0.0 && !url.is_empty() {
         return -1;
     }
     const APPS: &[&str] = &["spotify", "music", "rhythmbox", "elisa", "strawberry", "clementine", "amarok", "lollypop", "audacious",
@@ -457,7 +674,7 @@ fn music_score(p: &Player) -> i8 {
     const SITES: &[&str] = &["music.youtube.com", "open.spotify.com", "soundcloud.com", "bandcamp.com", "tidal.com", "deezer.com", "music.apple.com", "music.amazon.com"];
     let audio_file = url.starts_with("file://")
         && [".mp3", ".flac", ".ogg", ".oga", ".opus", ".m4a", ".aac", ".wav", ".wma", ".alac", ".aiff"].iter().any(|e| url.to_lowercase().ends_with(e));
-    if audio_file || APPS.iter().any(|a| who.contains(a)) || SITES.iter().any(|h| on(h)) || is_ytmusic(&url, &m_str(&p.metadata, "xesam:title")) {
+    if audio_file || RADIO_APPS.iter().any(|a| who.contains(a)) || APPS.iter().any(|a| who.contains(a)) || SITES.iter().any(|h| on(h)) || is_ytmusic(&url, &m_str(&p.metadata, "xesam:title")) {
         return 2;
     }
     if !m_str(&p.metadata, "xesam:album").is_empty() {
@@ -504,7 +721,102 @@ mod tests {
 
     fn player(bus: &str, active: f64, md: Value) -> Player {
         Player { bus: bus.into(), identity: bus.into(), status: "Playing".into(), metadata: md.as_object().unwrap().clone(),
-                 position_us: 0, at: 0.0, rate: 1.0, last_active: active, task: None }
+                 position_us: 0, song_from_us: 0, at: 0.0, rate: 1.0, last_active: active, task: None, buffer: Buffer::default(), pid: 0, tune: 0, title_at: 0.0, delay: None, measured: false, ticked: 0.0, tick_tries: 0 }
+    }
+
+    #[test]
+    fn a_growing_length_is_live() {
+        let md = |t: &str, len: i64| json!({"xesam:title": t, "xesam:album": "Station", "mpris:length": len}).as_object().unwrap().clone();
+        let s = 1_000_000;
+        // endless, then (after a pause) what's loaded so far
+        let mut p = player("org.mpris.MediaPlayer2.chromium.instance1", 1.0, json!(md("A", i64::MAX)));
+        p.new_metadata(md("A", 110 * s));
+        p.set_position(100 * s);
+        p.check_buffer();
+        assert!(is_live(&p) && length_us(&p) == 0.0 && p.buffer.behind == 10.0);
+        p.new_metadata(md("B", 118 * s));
+        assert!(is_live(&p)); // the next song on the station
+        p.buffer.last -= 60.0;
+        p.check_buffer();
+        assert!(!is_live(&p) && length_us(&p) == 118e6); // it stopped growing
+        // seen from the start: one correction is fine, more isn't a song
+        let mut p = player("org.mpris.MediaPlayer2.chromium.instance1", 1.0, json!(md("A", 100 * s)));
+        p.new_metadata(md("A", 104 * s));
+        assert!(!is_live(&p));
+        p.new_metadata(md("A", 108 * s));
+        assert!(is_live(&p));
+        // songs of an album, each longer than the last
+        let mut p = player("org.mpris.MediaPlayer2.spotify", 1.0, json!(md("A", 100 * s)));
+        for (t, l) in [("B", 200), ("C", 300), ("D", 400)] {
+            p.new_metadata(md(t, l * s));
+            assert!(!is_live(&p));
+        }
+    }
+
+    #[test]
+    fn a_measured_delay_follows_the_stream() {
+        let mut p = player("org.mpris.MediaPlayer2.chromium.instance1", 1.0, json!({"xesam:title": "A", "mpris:length": i64::MAX}));
+        let near = |p: &Player, d: f64| p.behind().is_some_and(|b| (b - d).abs() < 0.05);
+        p.set_position(100_000_000);
+        p.delay = Some((10.0, p.ahead_of_position()));
+        assert!(near(&p, 10.0));
+        p.position_us -= 0; p.at += 3.0; // three seconds went by without sound
+        assert!(near(&p, 13.0));
+        p.set_position(105_000_000); // jumped ahead
+        assert!(near(&p, 5.0));
+        p.title_at = now();
+        p.set_position(0); // counts each song from 0
+        assert!(near(&p, 5.0) && p.tune == 0);
+        p.set_position(60_000_000);
+        p.title_at = 0.0;
+        p.set_position(0); // tuned in again
+        assert!(p.behind().is_none() && p.tune == 1);
+    }
+
+    #[test]
+    fn whole_seconds_keep_the_exact_clock() {
+        let mut p = player("org.mpris.MediaPlayer2.firefox.instance1", 1.0, json!({"xesam:title": "A", "mpris:length": 200_000_000}));
+        p.set_position(10_000_000);
+        assert!(p.wants_tick());
+        // it changed to 10 just 0.9 s ago
+        (p.at, p.ticked) = (now() - 0.9, now());
+        p.set_position(10_000_000);
+        assert!((p.position_now() - 10.9).abs() < 0.05 && !p.wants_tick());
+        p.set_position(60_000_000); // skipped: look again
+        assert!((p.position_now() - 60.0).abs() < 0.05 && p.wants_tick());
+        p.set_position(61_234_000); // a player that is exact by itself
+        assert!(!p.wants_tick());
+    }
+
+    #[test]
+    fn paused_keeps_the_last_one() {
+        let mut ps = IndexMap::new();
+        ps.insert("radio".into(), player("org.mpris.MediaPlayer2.chromium.instance1", 30.0, json!({"xesam:title": "Song", "xesam:album": "Station"})));
+        ps.insert("ytm".into(), player("org.mpris.MediaPlayer2.firefox.instance1", 0.0, json!({"xesam:title": "YouTube Music", "xesam:url": "https://music.youtube.com/watch?v=x"})));
+        for p in ps.values_mut() {
+            p.status = "Paused".into();
+        }
+        assert_eq!(Mpris::pick(&ps, "", true).unwrap().bus, "org.mpris.MediaPlayer2.chromium.instance1");
+    }
+
+    #[test]
+    fn live_radio() {
+        let chrome = |len: Value| player("org.mpris.MediaPlayer2.chromium.instance1", 1.0, json!({"xesam:title": "Song", "xesam:artist": ["Band"], "mpris:length": len}));
+        assert!(is_live(&chrome(json!(i64::MAX))) && length_us(&chrome(json!(i64::MAX))) == 0.0);
+        assert!(!is_live(&chrome(json!(200_000_000))) && length_us(&chrome(json!(200_000_000))) == 2e8);
+        let mut p = player("org.mpris.MediaPlayer2.vlc", 1.0, json!({"xesam:title": "Band - Song", "xesam:url": "http://radio.example/stream"}));
+        assert!(is_live(&p));
+        assert!(!is_live(&player("org.mpris.MediaPlayer2.vlc", 1.0, json!({"xesam:title": "Film", "xesam:url": "file:///film.mkv"}))));
+        assert!(!is_live(&player("org.mpris.MediaPlayer2.firefox.instance1", 1.0, json!({"xesam:title": "Page", "xesam:url": "https://example.com"}))));
+        // counts from when you tuned in: this song started at 300 s
+        p.set_position(300_000_000);
+        p.new_song(299.0);
+        assert_eq!(p.song_from_us, 300_000_000);
+        // starts again for each song: right away, or just after the title changed
+        p.set_position(2_000_000);
+        assert_eq!(p.song_from_us, 0);
+        p.new_song(300.0);
+        assert_eq!(p.song_from_us, 0);
     }
 
     #[test]

@@ -1,6 +1,10 @@
 //! Countdown and Pomodoro timers. They keep going while Phosphor restarts, and raise an alert at the end.
+//! Keys set on the deck itself are in quick_timer.rs (Timer) and alarm.rs (Alarm).
 
-use std::sync::Arc;
+mod alarm;
+mod quick_timer;
+
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use parking_lot::Mutex;
@@ -8,7 +12,7 @@ use serde_json::{json, Value};
 
 use phosphor_sdk::now_secs;
 use phosphor_sdk::alerts::{self, Alert};
-use phosphor_sdk::{num, Action, Ctx, PluginApi};
+use phosphor_sdk::{num, Action, Ctx, Follow, PluginApi};
 
 static LOCK: Mutex<()> = Mutex::new(()); // several keys may share a timer: only one finishes it
 const MISSED: f64 = 120.0; // ended this long ago while Phosphor was off: don't raise the alarm now
@@ -164,11 +168,22 @@ async fn show(ctx: Ctx, kind: Kind) -> anyhow::Result<()> {
     }
 }
 
+/// The uploaded sounds, as Phosphor says: [{url, name, file}].
+static SOUNDS: OnceLock<Follow> = OnceLock::new();
+
+/// Is this uploaded sound still there? (Yes, until Phosphor has said which there are.)
+fn uploaded(url: &str) -> bool {
+    !url.is_empty() && SOUNDS.get().is_none_or(|s| s.get().as_array().is_none_or(|all| all.iter().any(|x| x["url"] == url)))
+}
+
 fn main() {
     phosphor_sdk::run(setup);
 }
 
-fn setup(_api: &Arc<PluginApi>) -> Vec<Action> {
+fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
+    let _ = SOUNDS.set(api.follow("phosphor/sounds"));
+    alarm::route(api);
+    quick_timer::route(api);
     let alert = json!({"key": "alert", "label": "When time is up", "type": "select", "default": "full",
         "options": phosphor_sdk::alerts::options(&[("none", "Only the key")])});
     let name = json!({"key": "name", "label": "Timer name", "type": "text", "placeholder": "Only this key",
@@ -190,6 +205,8 @@ fn setup(_api: &Arc<PluginApi>) -> Vec<Action> {
             {"key": "on_press", "label": "When pressed", "type": "select", "default": "toggle",
              "options": [{"value": "toggle", "label": "Start / pause"}, {"value": "skip", "label": "Skip to the next part"}, {"value": "reset", "label": "Reset"}]},
             name, alert])),
+        quick_timer::action(),
+        alarm::action(),
     ]
 }
 

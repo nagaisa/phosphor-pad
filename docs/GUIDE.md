@@ -32,6 +32,7 @@ See also: [every action](ACTIONS.md) · [setting up apps and devices](SETUP.md) 
   - **New layout** starts blank, from a template (Everyday: Music, Desk, System, Mixer, Focus, News & weather, Phone, Media mini; Streaming: Streaming, OBS, Twitch mod, Stream lite, VTuber; Gaming & voice: Gaming, Voice & sounds, Headset; keys for plugins that are off say so and wait until the plugin is on), from one of your saved layouts, or from a layout file.
   - **⋯ → Save to your layouts** keeps a copy of a whole layout (its keys, folder pages, grid size and the look it wears) in a library on the host computer (`data/layouts.json`), to add again on any device. The same name replaces the older copy. **⋯ → Save to a file** downloads it as a `.phosphor-layout.json` to share or open on another deck; its look comes with it as a saved look.
 - **Settings → Plugins:** enable, configure, install (.zip or a link), check for updates.
+- **Settings → Sounds:** the sounds you uploaded. See [Alerts](#alerts).
 - **Settings → Device** (each device separately):
   - **Visualizer:** frame rate (Auto adapts to how well the device keeps up), drawing quality and smooth motion.
 - **Settings → Debugging:**
@@ -83,7 +84,7 @@ Most come from [theme packs](../README.md#theme-packs). If you turn off the pack
 
 **Buttons:** beside Dismiss there can be others, such as **Open** for a stream, **Join** for a meeting or **Shout out** for a raid.
 
-**Sounds:** Twitch alerts can play a sound file you upload, once or until dismissed. Browsers only allow sound after the page has been touched once.
+**Sounds:** alarms, timers and Twitch alerts can play a sound file you upload. Upload it once and you can pick it anywhere, also on soundboard keys. **Settings → Sounds** lists your uploads, to hear, add and delete. An alarm or timer whose sound is deleted goes back to the built-in one. Browsers only allow sound after the page has been touched once.
 
 **On this device** (Settings → Device → Alerts on this device): show every look, banners only, so that device's deck is never covered, or none.
 

@@ -23,6 +23,41 @@ default = true
 help = "For a Twitch stream playing in a browser, ask Twitch for the streamer's profile picture, the stream's title and category, and when it went live, so the keys can show how long they've been live. Only the channel name is sent; no sign-in needed."
 
 [[settings]]
+key = "radio_lookup"
+label = "Radio station details"
+type = "toggle"
+default = true
+help = "While live radio plays, find the station and ask it which song is on, when it started and for its words, so lyrics run in time even when you tune in halfway. Works for stations that run on AzuraCast. They're found by their name in the public directory radio-browser.info; only that name is sent."
+
+[[settings]]
+key = "radio_lyrics"
+label = "Lyrics on the radio"
+type = "select"
+default = "station"
+options = [
+  { value = "station", label = "The station's own, if it has them" },
+  { value = "search", label = "LRCLIB, like other songs" },
+]
+help = "The button in the corner of a Lyrics key changes this too."
+
+[[settings]]
+key = "radio_auto_delay"
+label = "Find the radio delay by itself"
+type = "toggle"
+default = false
+help = "You hear a stream some seconds after the station plays it. With this on, when you tune in to a station it knows, Phosphor fetches its public stream for a moment (about 20 seconds) and compares it with the player's sound to see how late you hear it, so the words run in time. It listens to that player only, and nothing is kept or sent. Needs ffmpeg."
+
+[[settings]]
+key = "radio_delay"
+label = "Radio delay (seconds)"
+type = "number"
+default = 0
+min = 0
+max = 60
+step = 0.5
+help = "If the words come too early on the radio, raise it. It comes on top of the delay found by itself, if that's on. For one song, use the clock button on the Lyrics key."
+
+[[settings]]
 key = "prefer_music"
 label = "Music first"
 type = "toggle"

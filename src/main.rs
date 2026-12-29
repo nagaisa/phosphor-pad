@@ -14,6 +14,7 @@ mod packs;
 mod plugin;
 mod process;
 mod server;
+mod sounds;
 mod tls;
 mod store;
 mod topics;
@@ -182,6 +183,7 @@ async fn run(args: Args) -> anyhow::Result<()> {
     app.engine.load_toggles(&app.data_dir);
     app.tell_plugins();
     alerts::share(&app);
+    sounds::share(&app);
     app.plugins.load_all(&app).await;
     app.engine.sync_mounts(&app);
     // tell plugins when decks come and go, or start wanting something

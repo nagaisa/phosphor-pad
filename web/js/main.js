@@ -26,6 +26,7 @@ import { statusLine, notePress, noteFeedback } from './statusline.js';
 import { linkDown, linkUp, noteBye } from './offline.js';
 import { setAlerts, showRecent } from './alerts.js';
 import { openLyrics } from './lyrics.js';
+import { openAlarm, openTimer } from './alarm.js';
 import { startIdle, vizKey } from './idle.js';
 import { onPacks, setPacks } from './packs.js';
 import './kit.js';
@@ -393,6 +394,8 @@ function handleMessage(m) {
     case 'auto-page': autoPage(m.page); break;
     case 'alerts': setAlerts(m.alerts); break;
     case 'lyrics': if (live) openLyrics(m.id); break;
+    case 'alarm': if (live) openAlarm(m); break;
+    case 'timer': if (live) openTimer(m); break;
     case 'open-url': if (!window.open(m.url, '_blank', 'noopener')) toast(h('a', { href: m.url, target: '_blank', rel: 'noopener' }, `Open ${m.url}`), 'info', { timeout: 8000 }); break;
     case 'feedback': perf.feedback(m); flash(m.id, m.ok); noteFeedback(m); break;
     case 'pong': perf.pong(m); break;

@@ -37,12 +37,14 @@ Works with any player that supports MPRIS, browsers included.
 - **Now Playing:** cover, title, artist and progress. Layouts: cover, card, stack, text, art, terminal, hi-fi, ticker, vinyl, cassette, Polaroid, CD and radio tuner. Each key has its own progress bar place, scroll speed and scroll style.
 - **Play / Pause**, **Next Track**, **Previous Track**, **Stop**, **Seek**.
 - **Song Position:** a fader or dial that jumps through the song when you let go.
-- **Lyrics:** the words scroll in time with the song; press for full screen. Text size, alignment and timing are set per key. When a song has no words, the key can show a small dancer (blob, robot or ghost) or a picture or GIF of yours.
+- **Lyrics:** the words scroll in time with the song; press for full screen. Text size, alignment and timing are set per key. Small buttons in the corners turn the words off and on (per device) and move them earlier or later for the current song. When a song has no words, the key can show a small dancer (blob, robot or ghost) or a picture or GIF of yours.
 
 Good to know:
 
-- Lyrics come from LRCLIB, which gets only the title and artist. Covers are looked up online only when the player has none.
+- Lyrics come from LRCLIB, which gets only the title and artist. If it has no words for that artist, the title alone is tried. Covers are looked up online only when the player has none.
 - **Twitch streams** in a browser show the title, the streamer and their picture, the category, a LIVE badge, viewers and time live. This asks Twitch's public web API, without signing in; only the channel name is sent. Turn it off under **Twitch stream details** in the plugin's settings.
+- **Live radio** (a station in a browser, a radio app, or a stream address in VLC or mpv) shows LIVE and how long the song has been on. Stations that run on AzuraCast also give the song's length, its start and, if they have them, their own timed lyrics; a button on the Lyrics key changes between those and LRCLIB's. The station is found by name in the public directory radio-browser.info, which gets only that name. Turn it off under **Radio station details**.
+- **Radio delay:** you hear a stream some seconds late, so the words can run early. Set **Radio delay** in the plugin's settings, or turn on **Find the radio delay by itself** (off by default): it compares the player's sound with the station's public stream for a few seconds after you tune in. It listens to that player only, and keeps and sends nothing. Needs `ffmpeg`, `pactl` and `parec`.
 - **Music first** (on by default) keeps the media keys on your music while a stream, live video or call plays at the same time. When the music pauses, whatever still plays shows.
 - When a browser shows up twice for one song, the entry with the artist and cover is used.
 
@@ -68,8 +70,12 @@ The plugin also gives looks their music effects, such as the pulse and the light
 ## Timers
 
 - **Countdown Timer** and **Pomodoro:** the key empties as time runs out, then an alert, or just the key, says so.
+- **Timer:** tap the key to pick how long, right on the deck: hold + or − to run on, or tap 1m to 1h. While it runs, tap it again to pause it, add or take off minutes, or cancel.
+- **Alarm:** tap the key to set the time, once or on chosen days of the week. It goes by the host computer's clock.
 
 Keys with the same timer name share one timer: start it on one, reset it or add a minute on another. Timers keep going while Phosphor restarts.
+
+**Timer** and **Alarm** ring on the decks until you press the key, dismiss the alert or ask for more minutes, for 10 minutes at most. The key's settings have the alert's look, the sound (the built-in alarm, [one of yours](GUIDE.md#alerts) or none), its volume and a preview. The host computer has to be on and awake. If it wasn't, and is more than 10 minutes late, the key says MISSED, or waits for the next day an alarm repeats.
 
 ## To-do & Habits
 
@@ -201,7 +207,7 @@ Needs a userscript in your browser. [Set it up](SETUP.md#youtube-music). The [Me
 
 Plays into a virtual microphone. [Set it up](SETUP.md#soundboard).
 
-- **Play Sound:** a sound from your sounds folder. Lit, with the time left, while it plays.
+- **Play Sound:** a sound from your sounds folder, or one you uploaded. Lit, with the time left, while it plays.
 - **Stop Sounds.**
 
 ## Arctis Sound Manager

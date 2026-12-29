@@ -66,7 +66,7 @@ The soundboard plays sounds into **Phosphor Mic**, a virtual microphone that car
   - **Your microphone:** which real mic goes into Phosphor Mic (or none, for sounds only).
   - **Make Phosphor Mic the default microphone:** apps that use the default mic pick it up without changing their settings; your old default comes back when Phosphor stops.
   - **Speakers:** play sounds on your speakers too, so you hear them, at their own volume.
-  - **Sounds folder:** `~/Music/Soundboard` by default (and folders in it, three deep). Play Sound keys pick their sound from a dropdown of the files in it, or **Another file** with a full path typed in.
+  - **Sounds folder:** `~/Music/Soundboard` by default (and folders in it, three deep). Play Sound keys pick their sound from a dropdown of the files in it and the sounds you uploaded (Settings → Sounds), or **Another file** with a full path typed in.
   - **Rescan the folder:** the list of sounds is made when Phosphor starts and when you change the sounds folder, and after that only when you press this (or **Rescan** next to a key's dropdown). A key whose file is gone keeps it, marked "not found", and shows MISSING.
 - **Play Sound** keys have their own volume, and a choice for a second press while playing: stop, start again, or play another copy on top. Turn on **Hold to preview** and a long press plays the sound only on your speakers, not into Phosphor Mic, so you can check it first (the key shows PREVIEW with a blue light); a tap still plays it to everyone. Make one a long-press action for a second sound on the same key.
 - Phosphor removes the virtual mic when it stops (Ctrl+C or SIGTERM). If it crashed, the next start tidies up.

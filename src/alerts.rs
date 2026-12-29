@@ -82,7 +82,7 @@ pub fn raise(app: &Arc<App>, owner: &str, a: Alert) {
     if !a.buttons.is_empty() {
         alert["buttons"] = json!(a.buttons.iter().map(|b| json!({"label": b.label})).collect::<Vec<_>>());
     }
-    if a.sound.starts_with("/uploads/") {
+    if a.sound.starts_with("/uploads/") || a.sound.starts_with("/sounds/") {
         alert["sound"] = json!(a.sound);
         alert["volume"] = json!(a.volume.min(100));
         if a.repeat {

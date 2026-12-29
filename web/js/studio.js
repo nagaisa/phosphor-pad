@@ -817,6 +817,12 @@ function soundField(f, value, onChange, now) {
 function alertPreviewField(f, now) {
   const make = () => {
     const s = now();
+    if (f.rings) { // an alarm or timer: as alarm.rs raises it
+      const key = S.selected ? keyById(S.selected) : null;
+      const min = Number(s.snooze ?? 5);
+      return { id: f.id, style: s[f.style] || 'full', level: 'done', title: String(key?.title || s.name || f.titleText).trim(), value: '', detail: f.detail,
+        buttons: min > 0 ? [{ label: f.more.replace('{}', min) }] : [], sound: s.ring === 'none' ? '' : (s.ring === 'own' && s.sound?.url) || '/sounds/alarm.mp3', volume: Number(s[f.volume] ?? 80), repeat: true };
+    }
     // the key's own picture (a channel's) when it has one, as the real alert would
     const image = S.selected ? S.states[S.selected]?.image : '';
     return { id: f.id || 'preview', style: s[f.style] || 'full', level: f.level || 'done', image: typeof image === 'string' && image.startsWith('https://') ? image : '',

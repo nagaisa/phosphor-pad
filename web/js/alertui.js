@@ -1,41 +1,98 @@
 // Controls for setting up alerts: a sound picker and the per-event table for Twitch. Used in the key
 // editor (go-live alerts on Twitch Channel keys) and in Settings → Plugins (alerts for events).
 import { api } from './api.js';
-import { h, btn, toast, pickFile } from './ui.js';
+import { h, btn, toast, modal, confirmDialog, pickFile } from './ui.js';
+import { icon } from './icons.js';
 import { previewAlert, previewEverywhere, alertStyles } from './alerts.js';
 
 const AUDIO_TYPES = { mp3: 'audio/mpeg', ogg: 'audio/ogg', opus: 'audio/ogg', oga: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac', m4a: 'audio/mp4', aac: 'audio/mp4', webm: 'audio/webm' };
 
 /** Asks for a sound file and uploads it to the computer: {url, name}, or null if none was chosen. */
-export async function chooseSound() {
+async function uploadSound() {
   const file = await pickFile('audio/*,.mp3,.ogg,.opus,.wav,.flac,.m4a,.aac,.webm');
   if (!file) return null;
   const type = file.type || AUDIO_TYPES[file.name.split('.').pop().toLowerCase()] || '';
   if (!type.startsWith('audio/')) { toast('That isn’t a sound file Phosphor knows (MP3, OGG, WAV, FLAC, M4A or WebM)', 'error'); return null; }
   if (file.size > 10 * 1024 * 1024) { toast('That file is larger than 10 MB', 'error'); return null; }
   try {
-    const { url } = await api('POST', '/api/upload', file, { raw: true, type });
+    const { url } = await api('POST', `/api/upload?name=${encodeURIComponent(file.name)}`, file, { raw: true, type });
     return { url, name: file.name };
   } catch (err) { toast(err.message, 'error'); return null; }
 }
 
+let test = null; // the sound being listened to: { url, button, audio, timer }
+function stopTest() {
+  const was = test; test = null;
+  if (!was) return;
+  clearInterval(was.timer); was.audio.pause();
+  was.button.replaceChildren(...was.kids);
+}
+
+/** Makes a button play a sound, and stop it when pressed again. Only one plays at a time, and it stops when its
+ *  button goes away (the list is closed, another key or page is opened). */
+function listens(button, url, volume = () => 80) {
+  button.addEventListener('click', () => {
+    const mine = test?.button === button;
+    stopTest();
+    if (mine) return;
+    const audio = new Audio(url);
+    audio.volume = Math.max(0, Math.min(1, Number(volume() ?? 80) / 100));
+    const over = () => { if (test?.audio === audio) stopTest(); };
+    audio.onended = over;
+    test = { url, button, audio, kids: [...button.childNodes], timer: setInterval(() => { if (!button.isConnected || button.closest('.scrim.out')) over(); }, 100) };
+    button.replaceChildren(icon('stop', 15), ...(button.classList.contains('btn') ? ['Stop'] : []));
+    audio.play().catch((err) => { if (test?.audio === audio) { stopTest(); toast(`Couldn’t play it: ${err.message}`, 'error'); } });
+  });
+  return button;
+}
+const hearButton = (s, volume) => listens(h('button.snd-hear', { type: 'button', 'aria-label': `Listen to ${s.name}`, title: 'Listen' }, icon('play', 15)), s.url, volume);
+
+/** Settings → Sounds: every uploaded sound, to hear, add and delete. */
+export function soundsPage() {
+  const list = h('div.snd-list', {}, h('span.dim.mono', {}, 'Loading…'));
+  const load = async () => {
+    try {
+      const { sounds } = await api('GET', '/api/sounds');
+      list.replaceChildren(...(sounds.length ? sounds.map((s) => h('div.snd-item', {}, hearButton(s),
+        h('div.snd-name', {}, h('span', {}, s.name), h('small', {}, s.used ? `Used in ${s.used} place${s.used === 1 ? '' : 's'}` : 'Not used')),
+        h('button.snd-hear.snd-del', { type: 'button', 'aria-label': `Delete ${s.name}`, title: 'Delete', onClick: () => remove(s) }, icon('trash', 15)))) : [h('p.dim', {}, 'No sounds yet.')]));
+    } catch (err) { list.replaceChildren(h('p.dim', {}, err.message)); }
+  };
+  const remove = async (s) => {
+    const uses = s.used ? ` It’s used in ${s.used} place${s.used === 1 ? '' : 's'}: alarms and timers there go back to the built-in sound, anything else goes quiet.` : '';
+    if (!await confirmDialog('Delete this sound?', `“${s.name}” is deleted from the host computer.${uses}`)) return;
+    try { await api('POST', '/api/sounds/delete', { url: s.url }); toast(`Deleted “${s.name}”`); } catch (err) { toast(err.message, 'error'); }
+    load();
+  };
+  load();
+  return h('div', {}, list, h('div.row', { style: { marginTop: '10px' } }, btn('Upload a sound…', async () => { const s = await uploadSound(); if (s) { toast(`Added “${s.name}”`, 'success'); load(); } }, { cls: 'sm', ic: 'upload' })));
+}
+
+/** The sounds uploaded so far, for any key or alert, and a button to upload another: {url, name}, or null. */
+async function chooseSound(current, volume) {
+  let sounds = [];
+  try { ({ sounds } = await api('GET', '/api/sounds')); } catch { /* an older Phosphor: only new ones */ }
+  if (!sounds.length) return uploadSound();
+  return new Promise((resolve) => {
+    let picked = null;
+    const dlg = modal({ title: 'Choose a sound', onClose: () => { stopTest(); resolve(picked); },
+      body: (close) => h('div.snd-list', {}, sounds.map((s) => {
+        return h(`div.snd-item${s.url === current ? '.on' : ''}`, {}, hearButton(s, volume),
+          h('button.snd-name', { type: 'button', onClick: () => { picked = { url: s.url, name: s.name }; close(); } }, h('span', {}, s.name), s.url === current ? icon('check', 15) : null));
+      })),
+      actions: [{ label: 'Upload another…', run: async (close) => { stopTest(); const s = await uploadSound(); if (s) { picked = s; close(); } } }] });
+    dlg.root.querySelector('.snd-item.on')?.scrollIntoView({ block: 'nearest' });
+  });
+}
+
 /** The file's name with Choose / Listen / Remove. value is {url, name} or empty; volume() is 0–100. */
 export function soundPicker(value, onChange, volume = () => 80) {
-  let test = null;
-  const stop = () => { test?.pause(); test = null; };
-  const listen = () => {
-    if (test) { stop(); return; }
-    test = new Audio(value.url);
-    test.volume = Math.max(0, Math.min(1, Number(volume() ?? 80) / 100));
-    test.onended = stop;
-    test.play().catch((err) => { stop(); toast(`Couldn’t play it: ${err.message}`, 'error'); });
-  };
   const has = value?.url;
   return h('div.row.wrap.snd', {},
     h(`span.mono${has ? '' : '.dim'}`, { style: { marginRight: '8px', overflowWrap: 'anywhere' } }, has ? value.name || 'Your sound' : 'No sound'),
-    btn(has ? 'Change…' : 'Choose a file…', async () => { const s = await chooseSound(); if (s) { stop(); onChange(s); } }, { cls: 'sm', ic: 'upload' }),
-    has ? btn('Listen', listen, { cls: 'sm', ic: 'play' }) : null,
-    has ? btn('Remove', () => { stop(); onChange(null); }, { cls: 'sm', ic: 'x' }) : null);
+    btn(has ? 'Change…' : 'Choose a sound…', async () => { stopTest(); const s = await chooseSound(value?.url, volume); if (s) onChange(s); }, { cls: 'sm', ic: 'upload' }),
+    has ? listens(btn('Listen', () => {}, { cls: 'sm', ic: 'play' }), value.url, volume) : null,
+    has ? btn('Remove', () => { stopTest(); onChange(null); }, { cls: 'sm', ic: 'x' }) : null);
 }
 
 const EVENTS = [

@@ -106,7 +106,7 @@ function segment(which) {
   if (which === 'media') {
     const media = nowPlaying();
     if (!media) return seg('.dim', 'NOTHING PLAYING');
-    const time = liveFor(media) != null ? `LIVE ${fmtTime(liveFor(media))}` : media.length > 0 ? `${fmtTime(mediaPosition(media))}/${fmtTime(media.length)}` : '';
+    const time = liveFor(media) != null ? `LIVE ${fmtTime(liveFor(media))}` : media.length > 0 ? `${media.live ? 'LIVE ' : ''}${fmtTime(mediaPosition(media))}/${fmtTime(media.length)}` : media.live ? 'LIVE' : '';
     return seg('', h('span.st-cmd', {}, `${media.playing ? '▶' : '❚❚'} ${[media.title, media.artist].filter(Boolean).join(' — ')}`),
       time ? h('span.st-res', {}, ` ${time}`) : null);
   }

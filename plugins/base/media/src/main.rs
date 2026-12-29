@@ -1,9 +1,11 @@
 //! Now playing, cover art and transport controls.
 
 mod covers;
+mod delay;
 mod live;
 mod lyrics;
 mod mpris;
+mod radio;
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::Ordering;
@@ -18,6 +20,7 @@ use covers::CoverLookup;
 use live::LiveLookup;
 use lyrics::Lyrics;
 use mpris::Mpris;
+use radio::RadioLookup;
 
 /// A fetched cover: (address, picture bytes, content type).
 type Cover = (String, Vec<u8>, String);
@@ -29,6 +32,11 @@ struct Media {
     live: Arc<LiveLookup>,
     /// What the YouTube Music plugin says is playing
     ytmusic: Follow,
+    radio: Arc<RadioLookup>,
+    /// Live radio as it was when it was paused, by player: the station goes on, but the deck keeps what you heard.
+    paused: Mutex<HashMap<String, Value>>,
+    /// Measuring how late the radio is heard, by player: for which tuning in, how many tries, and when the last ended (None: busy).
+    measuring: Mutex<HashMap<String, (u64, u32, Option<std::time::Instant>)>>,
 }
 
 impl Media {
@@ -42,6 +50,30 @@ impl Media {
         let mut i = self.mpris.info(wanted, &url);
         self.fill_from_ytmusic(&mut i);
         let stream = self.fill_from_twitch(&mut i);
+        let behind = i.as_object_mut().and_then(|o| o.remove("behind")).and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let measured = i.as_object_mut().and_then(|o| o.remove("measured")) == Some(json!(true));
+        let tune = i.as_object_mut().and_then(|o| o.remove("tune")).unwrap_or(Value::Null);
+        let radio = i["empty"] != true && i["live"] == true && i["started"].is_null();
+        let player = i["player"].as_str().unwrap_or("").to_string();
+        if radio && i["playing"] != true
+            && let Some(v) = self.paused.lock().get_mut(&player) {
+                if v["playing"] == true {
+                    let at = i["at"].as_f64().unwrap_or(0.0);
+                    v["position"] = json!(v["position"].as_f64().unwrap_or(0.0) + ((at - v["at"].as_f64().unwrap_or(at)) / 1000.0).max(0.0));
+                    v["at"] = json!(at);
+                    v["rate"] = json!(0.0);
+                    v["playing"] = json!(false);
+                }
+                v["status"] = i["status"].clone();
+                return v.clone();
+            }
+        if let Some(stream) = self.fill_from_station(&mut i, behind)
+            && i["playing"] == true {
+                self.measure_delay(&tune, i["title"].as_str().unwrap_or(""), stream);
+                if behind > 0.0 {
+                    i["delay"] = json!({"seconds": (behind * 10.0).round() / 10.0, "measured": measured});
+                }
+            }
         let lookup = self.api.settings()["cover_lookup"].as_bool() != Some(false) && !stream; // a stream is no song to look up
         // Online lookup only when the player reports no art at all (artwork, or a YouTube thumbnail).
         if i["empty"] != true && i["art"].is_null() && lookup {
@@ -54,6 +86,9 @@ impl Media {
             if let Some(found) = self.covers.get(&title, i["artist"].as_str().unwrap_or(""), still_needed) {
                 i["art"] = json!(self.art_url(&self.mpris.art_token(&found)));
             }
+        }
+        if radio && i["playing"] == true {
+            self.paused.lock().insert(player, i.clone());
         }
         i
     }
@@ -97,6 +132,23 @@ impl Media {
         true
     }
 
+    /// Live radio: the song's length, and how far it is, if the station says (radio.rs). Returns the station's streams.
+    fn fill_from_station(&self, i: &mut Value, behind: f64) -> Option<delay::Streams> {
+        let url = i.as_object_mut().and_then(|o| o.remove("url"));
+        if i["empty"] == true || i["live"] != true || !i["started"].is_null() {
+            return None;
+        }
+        let text = |k: &str| i[k].as_str().unwrap_or("").to_string();
+        let at = i["at"].as_f64().unwrap_or(0.0) / 1000.0;
+        let (title, station) = (text("title"), text("album"));
+        let s = if i["playing"] == true { self.radio.get(&title, &station, url.as_ref().and_then(Value::as_str).unwrap_or(""), at) } else { self.radio.known(&title, &station, at) };
+        let s = s?;
+        let delay = phosphor_num(&self.api.settings()["radio_delay"]).unwrap_or(0.0);
+        i["length"] = json!(s.length);
+        i["position"] = json!(((at - s.started - behind - delay) * 100.0).round() / 100.0);
+        s.streams
+    }
+
     /// Browsers often report YouTube Music with just the song title (a Firefox web app, for one). When the
     /// YouTube Music userscript is connected and plays the same song, take the artist, album, cover and
     /// timing from it instead.
@@ -135,6 +187,57 @@ impl Media {
                 i["at"] = yt["at"].clone();
                 i["rate"] = json!(if playing { 1.0 } else { 0.0 });
             }
+    }
+
+    /// Measures how late this player is, once each time it tunes in (three tries).
+    fn measure_delay(self: &Arc<Self>, tune: &Value, title: &str, streams: delay::Streams) {
+        let (Some(bus), Some(pid), Some(n)) = (tune[0].as_str(), tune[1].as_u64().filter(|p| *p > 0), tune[2].as_u64()) else { return };
+        if self.api.settings()["radio_auto_delay"] != true {
+            return;
+        }
+        let tries = {
+            let mut all = self.measuring.lock();
+            let e = all.entry(bus.to_string()).or_insert((u64::MAX, 0, Some(std::time::Instant::now())));
+            let Some(ended) = e.2 else { return }; // busy
+            let again = e.0 == n;
+            if again && (e.1 >= 3 || ended.elapsed().as_secs() < 60) {
+                return;
+            }
+            *e = (n, if again { e.1 + 1 } else { 1 }, None);
+            e.1
+        };
+        let (me, bus, title) = (self.clone(), bus.to_string(), title.to_string());
+        self.api.task(async move {
+            let guess = async {
+                if let Some(d) = delay::guess(&me.api.http(), &streams).await {
+                    me.mpris.set_delay(&bus, n, d, false);
+                }
+            };
+            let found = |d: f64| {
+                tracing::info!("radio delay: {d:.1} s");
+                me.mpris.set_delay(&bus, n, d, true)
+            };
+            let (_, r) = tokio::join!(guess, delay::measure(pid as u32, &title, &streams, || me.mpris.tuned(&bus, n), found));
+            let done = match &r {
+                Ok(()) => true,
+                Err(e) => {
+                    tracing::info!("radio delay: couldn't measure it: {e:#}");
+                    false
+                }
+            };
+            me.measuring.lock().insert(bus, (n, if done { 3 } else { tries }, Some(std::time::Instant::now())));
+            if !done {
+                me.mpris.emit(); // it may have tuned in again meanwhile
+            }
+        });
+    }
+
+    /// The station's own words for what `info` says is playing.
+    fn station_lyrics(&self, i: &Value) -> Option<String> {
+        if i["live"] != true || !i["started"].is_null() {
+            return None;
+        }
+        self.radio.known(i["title"].as_str()?, i["album"].as_str().unwrap_or(""), i["at"].as_f64()? / 1000.0)?.lyrics
     }
 
     async fn control(&self, settings: &Value, method: &str, offset: Option<i64>) -> Result<()> {
@@ -177,9 +280,26 @@ impl Media {
     }
 }
 
+fn phosphor_num(v: &Value) -> Option<f64> {
+    v.as_f64().or_else(|| v.as_str()?.trim().parse().ok())
+}
+
 fn player_field() -> Value {
     json!({"key": "player", "label": "Player", "type": "text", "suggest": true, "placeholder": "Any (the one playing)",
            "help": "Leave empty to follow whatever is playing, or type part of a player name (spotify, firefox…)."})
+}
+
+/// What kind of picture this is, by its first bytes.
+fn image_type(d: &[u8]) -> Option<&'static str> {
+    match d {
+        [0x89, b'P', b'N', b'G', ..] => Some("image/png"),
+        [0xff, 0xd8, 0xff, ..] => Some("image/jpeg"),
+        [b'G', b'I', b'F', b'8', ..] => Some("image/gif"),
+        [b'B', b'M', ..] => Some("image/bmp"),
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => Some("image/webp"),
+        [_, _, _, _, b'f', b't', b'y', b'p', b'a', b'v', b'i', b'f', ..] => Some("image/avif"),
+        _ => None,
+    }
 }
 
 async fn fetch_art(api: &PluginApi, src: &str) -> Result<(Vec<u8>, String)> {
@@ -187,10 +307,13 @@ async fn fetch_art(api: &PluginApi, src: &str) -> Result<(Vec<u8>, String)> {
         let path = url::Url::parse(src).ok().and_then(|u| u.to_file_path().ok()).unwrap_or_else(|| path.into());
         let mime = mime_guess::from_path(&path).first_or_octet_stream().to_string();
         let meta = std::fs::metadata(&path)?;
-        if !mime.starts_with("image/") || meta.len() > 10_000_000 {
+        if !meta.is_file() || meta.len() > 10_000_000 {
             bail!("not an image");
         }
-        return Ok((std::fs::read(&path)?, mime));
+        let data = std::fs::read(&path)?;
+        // Chromium's covers are temporary files without an extension: go by what's in them
+        let mime = image_type(&data).map(String::from).or_else(|| mime.starts_with("image/").then_some(mime)).ok_or_else(|| anyhow!("not an image"))?;
+        return Ok((data, mime));
     }
     if src.starts_with("http://") || src.starts_with("https://") {
         let mut cands = vec![src.to_string()];
@@ -251,7 +374,9 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
     let covers = CoverLookup::new(api.clone(), Arc::new(move || mp.emit())); // repaint every media key once a cover arrives
     let mp = mpris.clone();
     let live = LiveLookup::new(api.clone(), Arc::new(move || mp.emit())); // and once Twitch says who's streaming
-    let media = Arc::new(Media { api: api.clone(), mpris: mpris.clone(), covers, live, ytmusic: api.follow("ytmusic/now") });
+    let mp = mpris.clone();
+    let radio = RadioLookup::new(api.clone(), Arc::new(move || mp.emit())); // and once a station says what's on
+    let media = Arc::new(Media { api: api.clone(), mpris: mpris.clone(), covers, live, ytmusic: api.follow("ytmusic/now"), radio, paused: Mutex::default(), measuring: Mutex::default() });
 
     // Cover art, fetched by Phosphor so decks on other devices can show local files too.
     let cache: Arc<Mutex<VecDeque<Cover>>> = Arc::default();
@@ -404,6 +529,7 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
              "options": [{"value": "s", "label": "Small (more lines)"}, {"value": "m", "label": "Medium"}, {"value": "l", "label": "Large"}]},
             {"key": "align", "label": "Align", "type": "select", "default": "center", "options": [{"value": "center", "label": "Centre"}, {"value": "left", "label": "Left"}]},
             {"key": "offset", "label": "Timing (seconds)", "type": "number", "default": 0, "min": -10, "max": 10, "step": 0.1, "help": "Higher shows each line earlier; below 0 shows it later."},
+            {"key": "toggle", "label": "Buttons in the corners", "type": "toggle", "default": true, "help": "The clock moves the words earlier or later, for this song. The microphone turns them off (the song's name shows instead), on that device only. On radio stations with their own words, the other one changes between those and LRCLIB's."},
             {"key": "empty", "label": "When there are no lyrics", "type": "select", "default": "text",
              "options": [{"value": "text", "label": "Just say so"}, {"value": "dancer", "label": "A little dancer"}, {"value": "gif", "label": "Your picture or GIF"}],
              "help": "Also while nothing plays, and for instrumentals. Dancers dance while music plays and doze while it doesn't."},
@@ -432,6 +558,16 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
             async move {
                 m.follow(&ctx, |i| {
                     let ly = if i["empty"] == true { json!({"status": "idle"}) }
+                        else if let Some(mut v) = m.station_lyrics(i).and_then(|t| l.given(&t)) {
+                            // the station has words: they or the usual ones, as chosen (the button on the key)
+                            let usual = m.api.settings()["radio_lyrics"] == "search";
+                            if usual {
+                                v = l.get(i["title"].as_str().unwrap_or(""), i["artist"].as_str().unwrap_or(""), i["length"].as_f64().unwrap_or(0.0));
+                            }
+                            v["source"] = json!(if usual { "search" } else { "station" });
+                            v
+                        }
+                        else if i["live"] == true && m.radio.pending(i["title"].as_str().unwrap_or("")) { json!({"status": "loading"}) }
                         else { l.get(i["title"].as_str().unwrap_or(""), i["artist"].as_str().unwrap_or(""), i["length"].as_f64().unwrap_or(0.0)) };
                     ctx.set(json!({"view": "lyrics", "media": i, "lyrics": ly}));
                 }).await
@@ -462,7 +598,7 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
             async move {
                 let i = m.info(&ctx.str("player"));
                 let length = i["length"].as_f64().unwrap_or(0.0);
-                if length <= 0.0 {
+                if length <= 0.0 || i["live"] == true {
                     return Err(anyhow!("{}", if i["empty"] == true { "Nothing is playing" } else { "This can't be skipped through" }));
                 }
                 // the very end would go to the next song

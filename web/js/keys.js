@@ -8,7 +8,7 @@ import { createViz, updateViz } from './viz.js';
 import { fitText, watchKey } from './text.js';
 import { dither, phosphorColors } from './dither.js';
 import { weatherView } from './weather.js';
-import { lyricsView } from './lyrics.js';
+import { lyricsView, lyricsOff, lyricsToggle, lyricsSource, lyricsTiming } from './lyrics.js';
 import { gameView, tickGame, gameSig } from './game.js';
 import { drawReadouts, readoutTexts } from './readout.js';
 import { define, known } from './packs.js';
@@ -143,7 +143,7 @@ function drawKey(k, el) {
   if (view === 'media') {
     const m = st.media || {};
     const ks = k.settings || {};
-    const sig = [m.empty, m.title, m.artist, m.album, m.art, m.playing, m.player, !(m.length > 0), g.w, g.h,
+    const sig = [m.empty, m.title, m.artist, m.album, m.art, m.playing, m.player, !(m.length > 0), m.live, !m.started, g.w, g.h,
       ks.layout, ks.indicator, ks.time, ks.progress, ks.progressLayout, ks.textFit, ks.scrollSpeed, ks.scrollStyle, viewTheme().artStyle, viewTheme().accent, S.mode === 'studio' && S.selected === k.id].join('|');
     if (el.dataset.media === sig && el.querySelector('.m')) { tickKey(el, m); return el; }
     el.dataset.media = sig;
@@ -152,7 +152,7 @@ function drawKey(k, el) {
   // Lyrics scroll by themselves: only rebuild them for another song or size.
   if (view === 'lyrics') {
     const m = st.media || {};
-    const sig = [st.lyrics?.id, st.lyrics?.status, m.title, m.art, g.w, g.h, JSON.stringify(k.settings), viewTheme().artStyle, viewTheme().accent, S.mode === 'studio' && S.selected === k.id].join('|');
+    const sig = [st.lyrics?.id, st.lyrics?.status, m.title, m.artist, lyricsOff(k), st.lyrics?.source, m.art, g.w, g.h, JSON.stringify(k.settings), viewTheme().artStyle, viewTheme().accent, S.mode === 'studio' && S.selected === k.id].join('|');
     if (el.dataset.lyrics === sig && el.querySelector('.ly')) return el;
     el.dataset.lyrics = sig;
   } else delete el.dataset.lyrics;
@@ -178,6 +178,7 @@ function drawKey(k, el) {
   } else if (view === 'lyrics') {
     if (st.media?.art) parts.push(artImage(st.media.art, 'm-blur', 96), h('div.m-scrim'));
     parts.push(lyricsView(k.id, k.settings || {}));
+    if (k.settings?.toggle !== false) parts.push(lyricsToggle(k, () => renderKey(k, el)), ...(st.lyrics?.source && !lyricsOff(k) ? [lyricsSource(k.id)] : []), ...(st.lyrics?.status === 'synced' && !lyricsOff(k) ? [lyricsTiming(k.id)] : []));
   } else if (view === 'avatar') {
     parts.push(avatarView(st, k));
   } else if (view === 'list') {
@@ -380,8 +381,9 @@ function mediaView(m, k, key) {
   const showProg = ks.progress !== false && hasLen;
   const timeMode = ks.time || 'both';
   const prog = showProg ? h('div.m-prog', {}, h('i')) : null;
-  const live = liveFor(m) != null;
-  const times = (hasLen || live) && timeMode !== 'none' ? h(`div.m-times${live ? '.m-livet' : ''}`, {}, h('span.m-t1'), h('span.m-t2')) : null;
+  const live = !!m.live;
+  const radio = live && !m.started; // a station: the album is its name, and the time is the song's
+  const times = (hasLen || live) && timeMode !== 'none' ? h(`div.m-times${live && !(radio && hasLen) ? '.m-livet' : ''}`, {}, h('span.m-t1'), h('span.m-t2')) : null;
   const root = h(`div.m.ml-${layout}${m.playing ? '' : '.paused'}${m.live ? '.is-live' : ''}`, { dataset: { time: timeMode, roll: ks.scrollStyle || 'loop' } });
   const rollSpeed = Number(ks.scrollSpeed);
   if (rollSpeed > 0 && rollSpeed !== 1) root.style.setProperty('--key-roll', String(rollSpeed));
@@ -438,7 +440,7 @@ function mediaView(m, k, key) {
       // an old tuner: the station (the player) and a lamp, the dial, then the song on the glass
       if (!hasLen) root.style.setProperty('--p', ((hashStr(m.title || m.player || '') % 80) / 100 + 0.1).toFixed(2));
       root.append(h(`div.m-radio${tiny ? '.tiny' : ''}`, {},
-        h('div.m-rhead', {}, h('i.m-lamp'), h('span.m-station', {}, m.player || 'Radio'), h('span.m-band', {}, m.playing ? 'FM ST' : 'FM')),
+        h('div.m-rhead', {}, h('i.m-lamp'), h('span.m-station', {}, (radio && m.album) || m.player || 'Radio'), h('span.m-band', {}, m.playing ? 'FM ST' : 'FM')),
         dial(), tiny ? null : meta));
     }
     else if (layout === 'terminal') {
@@ -448,7 +450,7 @@ function mediaView(m, k, key) {
     if (ind) root.append(ind);
   }
   // a live stream: a red badge (the time it's been live goes where a song's times would)
-  if (m.live && !['hifi', 'terminal', 'radio', 'ticker'].includes(layout)) root.append(h('span.m-live', {}, 'LIVE'));
+  if (live && !(radio && !hasLen && root.querySelector('.m-t1')) && !['hifi', 'terminal', 'radio', 'ticker'].includes(layout)) root.append(h('span.m-live', {}, 'LIVE'));
   tickKey(root, m);
   return root;
 }
@@ -460,7 +462,7 @@ function tickKey(el, m) {
   const mode = root?.dataset.time;
   const pos = mediaPosition(m);
   const lcd = el.querySelector('.m-lcd b');
-  const up = liveFor(m);
+  const up = liveFor(m) ?? (m.live && !(m.length > 0) ? pos : null); // on the radio, how long this song has been on, if its length isn't known
   if (lcd) { // hi-fi counter: elapsed, or time left; streams without a length just count up (a live one, from when it went live)
     const txt = up != null ? fmtTime(up) : mode === 'remaining' && m.length > 0 ? `-${fmtTime(m.length - pos)}` : fmtTime(pos);
     lcd.textContent = txt;

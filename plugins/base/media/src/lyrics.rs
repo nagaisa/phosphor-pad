@@ -46,7 +46,7 @@ fn plain_name(s: &str) -> String {
     let s = Regex::new(r"(?i)\s*[\(\[][^\)\]]*[\)\]]|\s+-\s+(\d{4}\s+)?(remaster|live|single|radio|mono|stereo).*$|\s+(feat|ft)\.?\s.*$").unwrap().replace_all(s, "").to_string();
     s.trim().to_string()
 }
-fn norm(s: &str) -> String {
+pub fn norm(s: &str) -> String {
     plain_name(s).to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect()
 }
 
@@ -71,6 +71,17 @@ fn choose<'a>(found: &'a [Value], title: &str, artist: &str, length: f64) -> Opt
     })
 }
 
+/// By title alone, whoever sings it (covers, a station's own artist names): one that has words, the closest in length.
+fn choose_by_title<'a>(found: &'a [Value], title: &str, length: f64) -> Option<&'a Value> {
+    let t = norm(title);
+    let has = |r: &Value, k: &str| r[k].as_str().is_some_and(|s| !s.trim().is_empty());
+    found.iter().filter(|r| !t.is_empty() && norm(r["trackName"].as_str().unwrap_or("")) == t && (has(r, "syncedLyrics") || has(r, "plainLyrics")))
+        .min_by_key(|r| {
+            let off = if length > 0.0 { (r["duration"].as_f64().unwrap_or(0.0) - length).abs() } else { 0.0 };
+            (off > 8.0, !has(r, "syncedLyrics"), (off * 10.0) as i64)
+        })
+}
+
 fn shape(r: Option<&Value>, length: f64) -> Value {
     let Some(r) = r else { return json!({"status": "none", "lines": []}) };
     let text = |k: &str| r[k].as_str().filter(|s| !s.trim().is_empty());
@@ -79,7 +90,7 @@ fn shape(r: Option<&Value>, length: f64) -> Value {
         return json!({"status": "synced", "lines": lines});
     }
     if let Some(t) = text("plainLyrics") {
-        return json!({"status": "plain", "lines": t.lines().map(str::trim).collect::<Vec<_>>()});
+        return json!({"status": "plain", "lines": t.lines().map(str::trim).collect::<Vec<_>>(), "length": r["duration"]});
     }
     json!({"status": if r["instrumental"] == true { "instrumental" } else { "none" }, "lines": []})
 }
@@ -94,16 +105,47 @@ impl Lyrics {
         let mut tries = vec![(title.to_string(), artist.to_string()), (plain_name(title), first)];
         tries.dedup();
         for (t, a) in tries {
-            let mut q = vec![("track_name", t.clone())];
-            if !a.is_empty() {
-                q.push(("artist_name", a.clone()));
+            let found = self.search(&t, &a).await?;
+            if let Some(v) = choose(&found, &t, &a, length).map(|r| shape(Some(r), length)).filter(|v| v["status"] != "none") {
+                return Ok(v);
             }
-            let found: Value = self.api.http().get("https://lrclib.net/api/search").query(&q).timeout(Duration::from_secs(15)).send().await?.error_for_status()?.json().await?;
-            if let Some(r) = choose(found.as_array().map(Vec::as_slice).unwrap_or(&[]), &t, &a, length) {
-                return Ok(shape(Some(r), length));
+        }
+        // nothing for this artist: the title alone (without an artist, that's what was just tried)
+        if !artist.trim().is_empty() {
+            let mut titles = vec![title.to_string(), plain_name(title)];
+            titles.dedup();
+            for t in titles.into_iter().filter(|t| !t.is_empty()) {
+                let found = self.search(&t, "").await?;
+                if let Some(r) = choose_by_title(&found, &t, length) {
+                    return Ok(shape(Some(r), length));
+                }
             }
         }
         Ok(shape(None, 0.0))
+    }
+
+    async fn search(&self, title: &str, artist: &str) -> anyhow::Result<Vec<Value>> {
+        let mut q = vec![("track_name", title)];
+        if !artist.is_empty() {
+            q.push(("artist_name", artist));
+        }
+        Ok(self.api.http().get(format!("{}/api/search", std::env::var("PHOSPHOR_LRCLIB").unwrap_or_else(|_| "https://lrclib.net".into()))).query(&q).timeout(Duration::from_secs(15)).send().await?.error_for_status()?.json().await?)
+    }
+
+    /// Timed words that came with the song (from a radio station): {id, status} for them. None if they aren't timed.
+    pub fn given(&self, lrc: &str) -> Option<Value> {
+        let mut h = DefaultHasher::new();
+        lrc.hash(&mut h);
+        let id = format!("s{:016x}", h.finish());
+        let mut cache = self.cache.lock();
+        if !cache.contains_key(&id) {
+            let lines = parse_lrc(lrc);
+            if lines.is_empty() {
+                return None;
+            }
+            cache.insert(id.clone(), Entry::Ready(json!({"status": "synced", "lines": lines})));
+        }
+        Some(json!({"id": id, "status": "synced"}))
     }
 
     /// {id, status} for a song, looking it up in the background the first time.
@@ -161,5 +203,14 @@ mod tests {
         assert_eq!(choose(&found, "Song - 2011 Remaster", "Band", 200.0).unwrap()["duration"], 203.0);
         assert!(choose(&found, "Song", "Nobody", 200.0).is_none());
         assert!(choose(&found, "Song", "", 0.0).is_none()); // no artist and no length: too much of a guess
+    }
+    #[test]
+    fn falls_back_to_the_title() {
+        let r = |t: &str, a: &str, d: f64, s: &str| json!({"trackName": t, "artistName": a, "duration": d, "syncedLyrics": s});
+        let found = [r("Song", "A", 200.0, ""), r("Other Song", "B", 200.0, "x"), r("Song", "C", 260.0, "x"), r("Song", "D", 203.0, "x")];
+        assert!(choose(&found, "Song", "Cover Singer", 200.0).is_none());
+        assert_eq!(choose_by_title(&found, "Song (Cover)", 200.0).unwrap()["artistName"], "D");
+        assert_eq!(choose_by_title(&found, "Song", 0.0).unwrap()["artistName"], "C"); // radio: no length to go by
+        assert!(choose_by_title(&found, "Songs", 200.0).is_none());
     }
 }

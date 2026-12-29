@@ -1075,6 +1075,23 @@ img.k-bg.dim.art-tint { filter: var(--tint) brightness(.4); }
 .v-lyrics .m-scrim, .ly-back .m-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--key) 72%, transparent); }
 .v-lyrics .m-blur { filter: blur(6px); }
 .ly-full .ly { bottom: 56px; }
+/* the words' on/off button; its touch area is bigger than what shows */
+.ly-tog { position: absolute; z-index: 4; right: 0; bottom: 0; display: grid; place-items: center; width: clamp(28px, 26cqmin, 44px); aspect-ratio: 1; padding: 0; border: 0; background: none; color: inherit; opacity: .4; cursor: pointer; touch-action: manipulation; }
+.ly-tog.on { color: var(--accent); opacity: .85; }
+.ly-tog svg { width: clamp(12px, 11cqmin, 18px); height: auto; }
+.ly-tog:not(.on)::after { content: ''; position: absolute; width: clamp(15px, 14cqmin, 23px); height: 2px; background: currentColor; rotate: -45deg; }
+.editable .ly-tog { pointer-events: none; }
+.ly-time { position: absolute; z-index: 5; left: 50%; bottom: 0; translate: -50% 0; }
+.ly-time .ly-tog { position: relative; right: auto; }
+.ly-nudge { display: flex; align-items: stretch; height: clamp(28px, 26cqmin, 44px); background: var(--bg); border: 1px solid var(--line2); color: var(--accent); white-space: nowrap; }
+.ly-nudge button { min-width: clamp(30px, 28cqmin, 48px); padding: 0 4px; border: 0; background: none; color: inherit; font: 700 clamp(14px, 13cqmin, 22px)/1 var(--mono); cursor: pointer; touch-action: manipulation; }
+.ly-nudge .ly-nv { display: flex; align-items: center; justify-content: center; gap: .35em; min-width: 5.4em; font-size: clamp(11px, 10cqmin, 16px); font-variant-numeric: tabular-nums; }
+.ly-head .ly-nudge { position: absolute; left: 6px; top: 4px; bottom: calc(4px + env(safe-area-inset-bottom)); height: auto; }
+.ly-head .ly-nudge button { min-width: 44px; font-size: 20px; } .ly-head .ly-nudge .ly-nv { font-size: 15px; }
+.ly-src { right: auto; left: 0; } /* the other corner: where the words come from */
+.ly-head .ly-src { left: auto; right: 6px; top: 0; bottom: env(safe-area-inset-bottom); width: 48px; height: auto; aspect-ratio: auto; background: var(--bg); }
+.ly-head .ly-src svg { width: 20px; }
+.ly-song { display: grid; align-content: center; -webkit-mask: none; mask: none; }
 .off-kick { gap: 12px; white-space: nowrap; }
 /* fader names: centred, kept off the icon, and readable over the filled part */
 .k-fader-info .k-title { text-align: center; text-shadow: 0 0 4px #000, 0 0 4px #000, 0 0 calc(var(--glow) * 6px) var(--halo); }
@@ -1590,3 +1607,33 @@ html[data-light="on"] .strips { --sc: #161616; }
 .wl-pin b { font-size: 24px; letter-spacing: .14em; }
 .wl-body summary { cursor: pointer; }
 @media (max-width: 560px) { .wl-foot { flex-wrap: wrap; } .wl-dots { order: -1; width: 100%; justify-content: center; } }
+
+/* Uploaded sounds: the list to pick from, and Settings → Sounds */
+.snd-list { display: flex; flex-direction: column; gap: 4px; }
+.snd-item { display: flex; border: 1px solid var(--line2); }
+.snd-item.on { border-color: var(--accent); }
+.snd-item button { min-height: 44px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.snd-item button:hover, .snd-item button:focus-visible { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.snd-hear { flex: none; width: 44px; display: grid; place-items: center; color: var(--accent) !important; border-right: 1px solid var(--line2) !important; }
+.snd-name small { flex: none; opacity: .65; }
+.snd-item .snd-del { color: inherit !important; border-right: 0 !important; border-left: 1px solid var(--line2) !important; }
+.snd-name { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; text-align: left; overflow-wrap: anywhere; }
+
+/* The panels of Alarm and Timer keys */
+.alm-time { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.alm-time > b { font: 700 40px/1 var(--mono); color: var(--accent); }
+.alm-spin { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 104px; }
+.alm-num { padding: 6px 0; text-align: center; font: 700 52px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--accent); cursor: ns-resize; touch-action: none; }
+.alm-step, .alm-half, .alm-days button { min-height: 44px; border: 1px solid var(--line2); background: var(--ui0); color: var(--tx); font: 700 20px/1 var(--mono); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.alm-step:active, .alm-half:active { background: var(--ui3); }
+.alm-step { touch-action: none; } /* held: a finger that moves a little isn't scrolling */
+.alm-half { width: 60px; font-size: 16px; }
+.alm-time.three { gap: 6px; }
+.alm-time.three .alm-spin { flex: 0 1 104px; width: auto; min-width: 0; }
+.alm-num.alm-left { font-size: 72px; cursor: default; touch-action: auto; }
+.alm-days.four { grid-template-columns: repeat(4, 1fr); }
+.alm-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 16px; }
+.alm-days button { padding: 0; font-size: 14px; }
+.alm-days button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.dialog .alm-when { margin: 10px 0 0; text-align: center; }
+@media (max-height: 420px) { .alm-time .alm-num { padding: 0; font-size: 34px; } .alm-step { min-height: 34px; } .alm-days { margin-top: 8px; } }
