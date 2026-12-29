@@ -52,4 +52,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" phosphor-linux-x86_64.tar.xz* --repo "$GITHUB_REPOSITORY" --title "Phosphor $TAG" --generate-notes --verify-tag
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # made by hand on GitHub already: only add the files
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" phosphor-linux-x86_64.tar.xz* --clobber
+          else
+            gh release create "$TAG" phosphor-linux-x86_64.tar.xz* --title "Phosphor $TAG" --generate-notes --verify-tag
+          fi
