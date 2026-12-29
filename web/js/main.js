@@ -106,7 +106,7 @@ function showLogin(note = '') {
   document.addEventListener('keydown', onKey);
   // where to find it: with Phosphor running in the background, no terminal shows it
   const where = h('p.help', { style: { marginTop: '14px' } });
-  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) where.append('To see it, run ', h('code', {}, './target/release/phosphor --pin'), ' in Phosphor’s folder.');
+  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) where.append('To see it, run ', h('code', {}, './run.sh --pin'), ' in Phosphor’s folder (or ', h('code', {}, './target/release/phosphor --pin'), ' if you built it yourself).');
   else api('GET', '/api/status').then((s) => where.append('To see it there, open ', h('code', {}, `http://localhost:${s.port}`), ' and go to Settings → Connect.')).catch(() => {});
   const card = h('div.pin-card', {},
     h('div.mark', { html: logo(36) }), h('h1', {}, 'Phosphor'), h('p.dim', {}, 'Enter the PIN from the host computer.'),

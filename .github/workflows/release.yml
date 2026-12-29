@@ -1,0 +1,55 @@
+# Builds the download. Push a version tag (v0.2.0, the same version as in Cargo.toml) to publish a release.
+# Started by hand (Actions → Release → Run workflow), it only builds: the result is attached to the run.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: rust:1.95-bookworm # Debian 12, so it also runs on systems a few years old
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag matches the version in Cargo.toml
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          if [ "$TAG" != "v$version" ]; then
+            echo "The tag is $TAG, but Cargo.toml says version $version"
+            exit 1
+          fi
+      - name: Install build tools
+        run: apt-get update && apt-get install -y --no-install-recommends cmake python3 xz-utils
+      - name: Test
+        run: cargo test --locked --workspace
+      - name: Build and pack
+        run: ./packaging/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phosphor-linux-x86_64
+          path: target/package/phosphor-linux-x86_64.tar.xz*
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: phosphor-linux-x86_64
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" phosphor-linux-x86_64.tar.xz* --repo "$GITHUB_REPOSITORY" --title "Phosphor $TAG" --generate-notes --verify-tag

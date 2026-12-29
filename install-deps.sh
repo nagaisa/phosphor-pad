@@ -4,14 +4,18 @@
 # distributions based on them.
 #   ./install-deps.sh             show it, ask, install
 #   ./install-deps.sh --dry-run   only show it
+#   ./install-deps.sh --tools     only the tools, for the ready-made download
 set -eu
 
 DRY=
-case "${1:-}" in
-  '') ;;
-  -n|--dry-run) DRY=1 ;;
-  *) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 0 ;;
-esac
+ONLY_TOOLS=
+for a in "$@"; do
+  case "$a" in
+    -n|--dry-run) DRY=1 ;;
+    --tools) ONLY_TOOLS=1 ;;
+    *) sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  esac
+done
 
 RUST=1.95 # the same as rust-version in Cargo.toml
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -56,6 +60,7 @@ else
   exit 1
 fi
 
+if [ -n "$ONLY_TOOLS" ]; then NEED=; fi
 echo "Looking up the packages…"
 LIST=$NEED
 for p in $TOOLS; do
@@ -94,6 +99,11 @@ if [ -z "$KEYS" ]; then
   echo "Hotkey and Text keys won't work until you have a program that presses keys: see docs/SYSTEMS.md."
 elif [ "$KEYS" = ydotool ]; then
   echo "Hotkey and Text keys also need ydotool's service, ydotoold, running: see docs/SYSTEMS.md."
+fi
+
+if [ -n "$ONLY_TOOLS" ]; then
+  echo "Next: ./run.sh"
+  exit 0
 fi
 
 # Rust isn't taken from the distribution, since many have one that's too old

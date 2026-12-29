@@ -105,12 +105,14 @@ Most come from [theme packs](../README.md#theme-packs). If you turn off the pack
 | `--pin` | | shows the PIN and stops, without starting anything |
 | `--debug` | off | verbose logs (or set `RUST_LOG`) |
 
+The download's `run.sh` passes options on, and keeps your data in `~/.local/share/phosphor` unless you give another `--data` (as a full path).
+
 **Stopping and restarting:** in the terminal, **Ctrl+C** stops Phosphor and **Ctrl+R** restarts it with the same options (and the new version, after a rebuild). Decks reconnect by themselves. You can also restart from the deck, with a **Restart Phosphor** key or the button in Settings → Device, where you set how long it pauses in between (10 seconds unless changed).
 
 **PIN:** other devices need it once. The host computer itself doesn't, unless you turn that off in Settings → Security. To see the PIN, use any of these on the host computer:
 
 - Open <http://localhost:7430>, then **Settings → Connect** (or Security).
-- Run `./target/release/phosphor --pin` in Phosphor's folder. It shows the PIN of the copy that starts at login if there is one, or else of the `data` folder you're in. Add `--data` for another folder.
+- Run `./run.sh --pin` in Phosphor's folder, or `./target/release/phosphor --pin` if you built it yourself. It shows the PIN of the copy that starts at login if there is one, or else of the `data` folder you're in. Add `--data` for another folder.
 - Look in the terminal, if Phosphor runs in one.
 
 **Media control** uses MPRIS over D-Bus, so it works with any player that supports it.

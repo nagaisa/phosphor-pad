@@ -35,19 +35,33 @@ Only Plasma on Fedora is tested regularly, so reports from other systems are wel
 
 ## Quick start
 
-In this folder, run:
+**[Download the latest release](../../releases/latest)** (`phosphor-linux-x86_64.tar.xz`, for 64-bit Intel and AMD computers), or do it in a terminal:
+
+```sh
+curl -LO https://github.com/nagaisa/phosphor-pad/releases/latest/download/phosphor-linux-x86_64.tar.xz
+tar xf phosphor-linux-x86_64.tar.xz
+cd phosphor
+./install-deps.sh --tools
+./run.sh
+```
+
+`install-deps.sh --tools` installs the small tools for sound and hotkeys with your distribution's package manager, and shows you the command first. `run.sh` starts Phosphor. The download needs a system from about 2023 or newer (glibc 2.36): Debian 12, Ubuntu 24.04, or a current Fedora, Arch or openSUSE Tumbleweed.
+
+**To update,** stop Phosphor, delete the `phosphor` folder and unpack the new one in the same place. Your deck and settings are in `~/.local/share/phosphor`, so they stay.
+
+<details>
+<summary><b>Or build it yourself</b></summary>
+
+In the folder with the source, run:
 
 ```sh
 ./install-deps.sh
 ./build-and-run.sh
 ```
 
-The first installs what's needed with your distribution's package manager, and shows you the command before it does anything. It works on Fedora, Debian, Ubuntu, Arch, openSUSE and their relatives. You also need [Rust](https://rustup.rs) 1.95 or newer, and it tells you if yours is missing or too old. The second builds Phosphor and starts it.
+The first installs what's needed with your distribution's package manager, and shows you the command before it does anything. It works on Fedora, Debian, Ubuntu, Arch, openSUSE and their relatives. You also need [Rust](https://rustup.rs) 1.95 or newer, and it tells you if yours is missing or too old. The second builds Phosphor and starts it. Your deck and settings are then in `data`, in this folder.
 
-<details>
-<summary><b>Or do it by hand</b></summary>
-
-Install a C compiler and `cmake`, plus the tools for sound:
+Or do it by hand. Install a C compiler and `cmake`, plus the tools for sound:
 
 ```sh
 # Fedora
@@ -75,7 +89,7 @@ Once it's running:
 2. **On a phone or tablet** on the same network, scan the QR code the guide shows, or type the address from the terminal. Then enter the **PIN**, which is shown in both places, and later in **Settings → Connect** on the host computer.
 3. **Add it to the home screen** if you like, so it opens like an app.
 
-In the terminal, **Ctrl+C** stops Phosphor and **Ctrl+R** restarts it. To have it always there, turn on **Settings → Device → Start Phosphor when you log in**. It then has no terminal, so look up the PIN at <http://localhost:7430> under **Settings → Connect**, or run `./target/release/phosphor --pin`.
+In the terminal, **Ctrl+C** stops Phosphor and **Ctrl+R** restarts it. To have it always there, turn on **Settings → Device → Start Phosphor when you log in**. It then has no terminal, so look up the PIN at <http://localhost:7430> under **Settings → Connect**, or run `./run.sh --pin` (`./target/release/phosphor --pin` if you built it yourself).
 
 > [!WARNING]
 > Anyone with the PIN can press your keys, and keys can run commands on your computer. Use Phosphor on a network you trust, and don't open its port to the internet.
@@ -204,12 +218,15 @@ themepacks/     the theme packs that come with it, a folder for each look
 crates/         the Rust SDK for plugins, and sensor reading that a few of them share
 examples/       a plugin and a theme pack to copy
 docs/           the guides
+packaging/      makes the download
 data/           made when it runs: your deck, uploads, added plugins and packs. Keep it private
 ```
 
 After changing `web/`, reload the deck. After changing Rust code, build again and press **Ctrl+R** in the terminal.
 
 `cargo test --workspace` runs the Rust tests.
+
+**To publish a release,** set `version` in `Cargo.toml`, build once so `Cargo.lock` follows, commit and push both, then push a tag with the same version: `git tag v0.2.0 && git push origin v0.2.0`. GitHub tests, builds and publishes it ([release.yml](.github/workflows/release.yml)).
 
 ## AI use / slopcode warning
 

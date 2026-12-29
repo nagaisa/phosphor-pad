@@ -100,3 +100,9 @@ libc.workspace = true
 
 [profile.release]
 strip = true
+
+# the download (packaging/build.sh): smaller, but slower to build
+[profile.dist]
+inherits = "release"
+lto = "thin"
+codegen-units = 1
