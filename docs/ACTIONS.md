@@ -117,6 +117,7 @@ Warns you over the deck when the CPU is too hot or stays overloaded, memory or t
 
 - **Alert Status:** whether all is well.
 - **Recent Alerts:** counts new alerts of every kind. Press for the last 30, and tap one to show it again.
+- **Do Not Disturb:** keeps Discord and Twitch alerts off every deck while it's on, sounds included. Choose what each key hides: direct messages, mentions, messages in chosen servers, channels going live, follows and other events, or other desktop notifications on the status line. The key counts what it held back, which is in Recent Alerts once you turn it off. Timers, alarms and system warnings still show.
 
 How alerts look and where they show: [Alerts](GUIDE.md#alerts) in the guide.
 
@@ -129,6 +130,8 @@ Works with the Discord app or Vesktop. [Set it up](SETUP.md#discord).
 - **Discord Mute** and **Discord Deafen:** red while on, with a green light while you speak.
 - **Discord Call:** the voice channel you're in and how many are talking. Press to leave.
 - **Vesktop Shortcut:** camera, streamer mode, push-to-talk, back and forward.
+
+**Message alerts** in the plugin's settings can raise one for direct messages, mentions of you, and every message in the servers you tick. Each has its own look and sound, and everything else is ignored. The message text is hidden unless you turn it on. They're quiet while your Discord status is Do Not Disturb, and for chats and channels you've muted.
 
 ## OBS Studio
 

@@ -34,6 +34,7 @@ See also: [every action](ACTIONS.md) · [setting up apps and devices](SETUP.md) 
 - **Settings → Plugins:** enable, configure, install (.zip or a link), check for updates.
 - **Settings → Sounds:** the sounds you uploaded. See [Alerts](#alerts).
 - **Settings → Device** (each device separately):
+  - **Key size:** keys stretch a little wider or taller to fill the whole screen. Or keep them square, or go by the look's key shape.
   - **Visualizer:** frame rate (Auto adapts to how well the device keeps up), drawing quality and smooth motion.
 - **Settings → Debugging:**
   - **Previews** of everything the deck can show, on that device: any alert look with any kind of alert (timer, system warning, Twitch live or raid, calendar, phone call, to-do, news, headset), on every screen, three at once, or every look in turn; the notifications; every boot screen; every disconnected screen for any reason; and the idle screens.
@@ -58,7 +59,7 @@ In **Settings → Look**, pick a look, or put one together. The styles to choose
 - **Light strips:** thin lines of light in pieces around the screen's edge (two corner arcs, a bar down the right, a bar along the bottom and a dot), like the lights on the back of some phones. They flash when you press a key and blink while an alert is up; with Music too they also follow the bass, middle and treble (through the Audio Visualizer plugin, like the pulse). Still with the battery saver or reduced motion.
 - **Night:** from a set hour to a set hour (each device's own clock), switch to a saved night look and/or dim and warm the screen. A layout with its own look keeps it.
 - **Layout look:** in the editor (left panel, under Layout size), a layout and its sub-pages can wear one of your saved looks, e.g. red HUD for games. Only the screen changes; Settings → Look still edits the deck's own look.
-- **Layout:** keys square or stretched to fill the screen, a largest key size (Small, Medium, Large) for big screens, the deck centred or at the top, and the bar at the top or bottom. These stay the same when you switch looks or packs.
+- **Layout:** keys square or stretched to fill the screen (for devices whose Key size is **As the look says**), a largest key size (Small, Medium, Large) for big screens, the deck centred or at the top, and the bar at the top or bottom. These stay the same when you switch looks or packs.
 - **Keys:** box, double line, solid block, [ brackets ], hexagon, plain, notched (two corners cut), HUD corners, raised (bevelled buttons that press in), round, pixel (stepped 8-bit corners), glass (frosted panes), inset (windows set into the panel), underline (just a glowing bar), vector (thin bright lines with a slow afterglow), teletext (a colour block per key and tall letters), keycap (mechanical keyboard caps that go down), holo (a drifting rainbow sheen), neon tube (a glowing tube bent round each key), widget (soft grey cards with big round corners, a red dot on lit keys), dotted (an outline of round dots over a faint dot grid), dashboard (smoked glass in a bezel; lit keys glow like warning lamps), brushed metal (engraved labels, an amber jewel lamp when lit), or LCD (a backlit panel in a dark frame); when pressed: invert, flash or sink, plus a press effect on top: a ripple from your finger, a glitch, a scan line sweeping down the key, brackets locking on, a shockwave (the outline bursts outwards), or sparks flying from your finger (off with the battery saver). Lit keys show in the highlight colour in every style.
 - **Text:** built-in fonts (terminal, typewriter, narrow, display, rounded, condensed, serif, system), or upload your own (TTF, OTF, WOFF, WOFF2, e.g. a dot-matrix font like NDot 57). Phosphor stores uploaded fonts so they show on every device, or you can name a font installed on the device. Key text, big numbers (clocks, meters, counters) and the status line can each use a different font. Also: UPPERCASE; shrink, scroll or wrap long titles; scroll speed.
 - **Status line** (off on a new deck; turn it on in Settings → Look → Behaviour → **Show the status line**): the little terminal at the bottom types out what each press does and whether it worked, e.g. `MAIN> PAUSE [OK 4MS]`, `MIC MUTE`, `CD STREAM`, `KEYS CTRL+C`. It can show any mix of what's playing, the last notification, computer stats (CPU, RAM, temperature, uptime), the date and your own text, side by side or taking turns. With none picked it shows just the prompt. The prompt can have your own name (`user>`, or `user@deck:{page}$`), and presses can show over everything for a few seconds (Settings → Look → Behaviour).
@@ -71,7 +72,7 @@ In **Settings → Look**, pick a look, or put one together. The styles to choose
 
 ## Alerts
 
-Timers, system warnings, Twitch, calendar and to-do reminders, phone calls, headset battery and headlines can all raise an alert over the deck. It shows on every device, over the page you're on. Dismissing it on one device dismisses it on all.
+Timers, system warnings, Twitch, Discord messages, calendar and to-do reminders, phone calls, headset battery and headlines can all raise an alert over the deck. It shows on every device, over the page you're on. Dismissing it on one device dismisses it on all.
 
 **How an alert looks** is a setting of whatever raises it, and all of them offer the same list:
 
@@ -84,9 +85,11 @@ Most come from [theme packs](../README.md#theme-packs). If you turn off the pack
 
 **Buttons:** beside Dismiss there can be others, such as **Open** for a stream, **Join** for a meeting or **Shout out** for a raid.
 
-**Sounds:** alarms, timers and Twitch alerts can play a sound file you upload. Upload it once and you can pick it anywhere, also on soundboard keys. **Settings → Sounds** lists your uploads, to hear, add and delete. An alarm or timer whose sound is deleted goes back to the built-in one. Browsers only allow sound after the page has been touched once.
+**Sounds:** alarms, timers, Twitch and Discord alerts can play a sound file you upload. Upload it once and you can pick it anywhere, also on soundboard keys. **Settings → Sounds** lists your uploads, to hear, add and delete. An alarm or timer whose sound is deleted goes back to the built-in one. Browsers only allow sound after the page has been touched once.
 
 **On this device** (Settings → Device → Alerts on this device): show every look, banners only, so that device's deck is never covered, or none.
+
+**Some quiet:** a [Do Not Disturb](ACTIONS.md#system-alerts) key hides Discord and Twitch alerts while it's on.
 
 **Missed one?** A [Recent Alerts](ACTIONS.md#system-alerts) key lists the last 30. To see what each look is like, use **Settings → Debugging → Previews**.
 

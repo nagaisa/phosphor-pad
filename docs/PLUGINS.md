@@ -82,6 +82,7 @@ Any field can have `help`, `placeholder` and `default`, and:
 | `only = { mode = ["set"] }` | shown while another field has one of these values |
 | `solo = true` | hidden when the action is a step in a scene or Multi Action |
 | `optionsFrom = "/p/<plugin>/<path>"` | plugin settings only: a `select` filled from that [address](#web-addresses), which answers `{"options": [{value, label}]}` |
+| `type = "checklist"`, `from = "/p/<plugin>/<path>"` | plugin settings only: things to tick from the list that address answers (with a `note` to show, if any). Saved as `[{value, label}]` |
 | `"@alert-looks"` in `options` | every way an alert can look, theme packs' included. In `only`, any of them |
 | `"@dancers"` in `options` | every dancer for the Lyrics key |
 
@@ -127,7 +128,7 @@ A press can come from a tap, a long press, a double tap or a toggle. You don't n
 | `notify` | `message`, `level` (`info`, `success`, `warn`, `error`) | a message on every deck |
 | `log` | `message`, `level` | |
 | `key-settings` | `key`, `settings` | changes some of a key's saved settings |
-| `alert`, `alert-clear`, `alert-dismiss` | | see [Alerts](#alerts) |
+| `alert`, `alert-clear`, `alert-dismiss`, `alert-hide` | | see [Alerts](#alerts) |
 | `publish`, `follow`, `unfollow` | | see [Topics](#topics) |
 | `response` | `id`, `status`, `contentType`, `body`, `cache`, `error` | the answer to `route` |
 | `broadcast` | `message` | sends a message to the page of every deck |
@@ -194,6 +195,14 @@ The same `id` again changes the one that's up. `level` is `done`, or `warn` for 
 
 It can also have `image` (https), `sound` (an upload, `/uploads/…`, or the built-in `/sounds/alarm.mp3`) with `volume` and `repeat`, and `buttons`: `[{label, action, settings}]`, which run an action and dismiss the alert. `alert-dismiss` dismisses one by `id`, or all without one.
 
+`alert-hide` keeps alerts off the decks, whichever plugin raises them:
+
+```json
+{"type": "alert-hide", "ids": {"twitch:": "events", "twitch:signed-out": null}}
+```
+
+Each name is the start of an alert's id, with the group to count it in, or `null` to show it after all; the longest that fits decides. A new list takes the place of the last one, and `{}` or your plugin stopping shows everything again. What was held back is then in Recent Alerts.
+
 ## Topics
 
 Plugins share live values by name. The latest value is kept for whoever follows later.
@@ -212,7 +221,8 @@ You publish under your own name: `now` from the plugin `tea` is `tea/now`. You f
 | `visualizer/bands:<n>` | `n` levels of the sound playing, from low to high |
 | `obs/state` | whether OBS is connected and streaming |
 | `twitch/stream` | your stream |
-| `phosphor/alerts` | the alerts that are up, and recent ones |
+| `phosphor/alerts` | the alerts that are up, the last one, and how many of each group are `hidden` |
+| `alerts/dnd` | which desktop notifications Do Not Disturb hides: `{desktop, discord}` |
 | `phosphor/look` | the saved look in use |
 | `phosphor/sounds` | the uploaded sounds: `[{url, name, file}]`, with `file` the full path |
 

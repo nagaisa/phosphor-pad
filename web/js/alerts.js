@@ -186,14 +186,38 @@ export const alertParts = { acts, pfp, kicker, countOf, kindOf, dismissBtn, btnR
 // Sounds chosen for alerts (e.g. a channel going live), by alert id, so dismissing one stops its sound.
 const playing = new Map();
 
+// Safari on iPads and iPhones wants a tap for each player, not once for the page: one made when the alert comes
+// up stays silent. So a few are loaded during a tap, kept, and used again.
+const spare = []; const unlocked = new WeakSet();
+const refused = new Set(); // over and over, but not allowed yet: played after the next tap
+
+function unlock() {
+  if (navigator.userActivation?.isActive === false) return; // a swipe, say
+  while (spare.length < 4) { const p = new Audio(); p.load(); unlocked.add(p); spare.push(p); }
+  for (const p of refused) {
+    p.load(); unlocked.add(p);
+    // not at once: this tap may be the one that dismisses it
+    setTimeout(() => { if (refused.delete(p)) p.play().catch(() => {}); }, 400);
+  }
+}
+for (const e of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, unlock, { capture: true, passive: true });
+
 /** Plays an alert's own sound file. Browsers only allow it once the page has been tapped. */
 function playAlertSound(a) {
-  const audio = new Audio(a.sound);
-  audio.volume = Math.max(0, Math.min(1, (a.volume ?? 80) / 100));
+  const audio = spare.pop() || new Audio();
+  audio.src = a.sound;
+  audio.volume = Math.max(0, Math.min(1, (a.volume ?? 80) / 100)); // (iPads and iPhones only go by their own volume)
   audio.loop = !!a.repeat; // over and over until the alert is dismissed
-  audio.addEventListener('ended', () => { if (playing.get(a.id) === audio) playing.delete(a.id); });
-  audio.play().catch(() => { /* not allowed yet (nothing tapped), or the file is gone */ });
+  audio.onended = () => { if (playing.get(a.id) === audio) playing.delete(a.id); stopSound(audio); };
+  audio.play().catch((err) => { if (err.name === 'NotAllowedError' && a.repeat && audio.onended) refused.add(audio); /* or the file is gone */ });
   return audio;
+}
+
+function stopSound(audio) {
+  if (!audio?.onended) return; // stopped before
+  audio.onended = null; refused.delete(audio);
+  audio.pause(); audio.removeAttribute('src');
+  if (unlocked.has(audio)) spare.push(audio);
 }
 
 let latest = []; // the computer's list, for showing again when this device's setting changes
@@ -209,9 +233,10 @@ export function setAlerts(all = []) {
   const list = show === 'off' ? [] : all;
   const added = all.filter((a) => !known.has(a.id));
   known = new Set(all.map((a) => a.id));
-  for (const [id, audio] of playing) if (!known.has(id) || show === 'off') { audio.pause(); playing.delete(id); }
+  for (const [id, audio] of playing) if (!known.has(id) || show === 'off') { stopSound(audio); playing.delete(id); }
   if (show !== 'off' && added.length) {
-    for (const a of added) if (a.sound) { playing.get(a.id)?.pause(); playing.set(a.id, playAlertSound(a)); }
+    if (preview?.again) preview.close(); // one shown again from the recent list would cover the new one
+    for (const a of added) if (a.sound) { stopSound(playing.get(a.id)); playing.set(a.id, playAlertSound(a)); }
     wakeUp();
     if (S.deck?.theme.haptics) navigator.vibrate?.([80, 60, 80]);
   }
@@ -260,11 +285,11 @@ export async function previewEverywhere(a) {
 export function previewAlert(a, { again = false } = {}) {
   preview?.close();
   const audio = a.sound && !again ? playAlertSound(a) : null;
-  const close = () => { clearTimeout(timer); audio?.pause(); el.remove(); if (preview?.el === el) preview = null; };
+  const close = () => { clearTimeout(timer); stopSound(audio); el.remove(); if (preview?.el === el) preview = null; };
   const shownA = again ? { ...a, _press: (i) => { press(a.id, i); close(); } } : a;
   const el = layer([shownA], 'div.al.al-preview', close);
   const timer = again ? 0 : setTimeout(close, 10000);
-  preview = { el, close };
+  preview = { el, close, again };
   document.body.append(el);
 }
 
@@ -297,5 +322,10 @@ export async function showRecent() {
       h('div.rc-text', {}, h('b', {}, a.title), a.detail ? h('span', {}, a.detail) : null),
       h('span.rc-when', {}, ago(a.at)))))
     : h('p.help', {}, 'Nothing has come up yet. Alerts are kept here until Phosphor restarts.'));
-  modal({ title: 'Recent alerts', body, cls: 'rc-dialog' });
+  const { root: box } = modal({ title: 'Recent alerts', body, cls: 'rc-dialog' });
+  // The key opens this while the finger is still down: letting go mustn't pick the alert that came up under it.
+  // Only a tap that starts in here counts (or the keyboard: detail 0).
+  let began = false;
+  box.addEventListener('pointerdown', () => { began = true; }, true);
+  box.addEventListener('click', (e) => { if (!began && e.detail) { e.stopPropagation(); e.preventDefault(); } }, true);
 }

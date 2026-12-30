@@ -77,6 +77,7 @@ const DESCRIBE = {
   'timers.timer': (s, st) => (st.alert ? 'STOP TIMER' : 'SET TIMER'),
   'timers.alarm': (s, st) => (st.alert ? 'STOP ALARM' : 'SET ALARM'),
   'alerts.status': () => 'DISMISS ALERTS',
+  'alerts.dnd': (s, st) => (s.mode === 'on' || (s.mode !== 'off' && !st.active) ? 'DO NOT DISTURB ON' : 'DO NOT DISTURB OFF'),
   'media.lyrics': (s, st) => (s.on_press === 'none' ? null : s.on_press === 'play_pause' ? playPause(st) : 'LYRICS'),
   'notify.last': () => 'MARK READ',
   'weather.weather': (s) => (s.on_press === 'none' ? null : s.on_press === 'refresh' ? 'REFRESH WEATHER' : 'WEATHER: NEXT VIEW'),

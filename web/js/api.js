@@ -48,7 +48,7 @@ export class Socket {
       this.heard = Date.now();
       if (typeof e.data === 'string') {
         this.rx.text++; this.rx.bytes += e.data.length;
-        try { this.onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); }
+        try { this.onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); reportProblem(`message: ${err.message}`); }
       } else {
         this.rx.binary++; this.rx.bytes += e.data.byteLength;
         try { this.onBinary?.(e.data); } catch (err) { console.error(err); }

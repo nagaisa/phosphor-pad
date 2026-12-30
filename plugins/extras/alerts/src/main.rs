@@ -10,6 +10,8 @@ use phosphor_sensors as sensors;
 use phosphor_sdk::alerts::{self, Alert};
 use phosphor_sdk::{num, Action, PluginApi, RouteResponse};
 
+mod dnd;
+
 const EVERY: u64 = 5; // seconds between checks
 
 /// One thing being watched. `streak` counts checks over the limit, so a short spike stays quiet.
@@ -138,7 +140,7 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
         }
     });
     let a = api.clone();
-    vec![Action::new("status", "Alert Status").icon("i:bell").desc("Shows whether anything needs attention. Press to dismiss the alerts.")
+    vec![dnd::action(api), Action::new("status", "Alert Status").icon("i:bell").desc("Shows whether anything needs attention. Press to dismiss the alerts.")
         .on_press(move |_ctx| {
             let a = a.clone();
             async move { alerts::dismiss_all(&a); Ok(()) }

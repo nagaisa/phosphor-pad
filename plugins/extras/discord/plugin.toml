@@ -1,7 +1,7 @@
 id = "discord"
 name = "Discord"
 version = "0.1.0"
-description = "Mute and deafen in Discord or Vesktop from your deck. With the Discord app, keys turn red to match and a light shows while you're speaking."
+description = "Mute and deafen in Discord or Vesktop from your deck, with keys that turn red to match and a light while you're speaking. Alerts for direct messages, mentions and the servers you choose."
 author = "Phosphor"
 category = "Discord"
 command = ["phosphor-discord"]  # built from src/ by cargo
@@ -42,3 +42,32 @@ label = "Client Secret (Discord app only)"
 type = "password"
 default = ""
 help = "Same OAuth2 page: Client Secret → Reset Secret, then copy it (32 characters; not the bot token from the Bot page). Also add http://localhost under Redirects and click Save Changes. Discord then asks you to Authorize once; after that it's remembered. If you close that window, press a Discord key to ask again."
+
+[[settings]]
+key = "message_alerts"
+label = "Message alerts"
+type = "event-alerts"
+events = "discord"
+from = "/p/discord/message-alerts"
+help = "What comes up on the decks for each kind of message, with a sound if you like. Everything not turned on here is ignored. Strips and corner alerts go 20 seconds after the last message; full-screen ones stay until dismissed. Vesktop needs its live status port (above) for this. The Discord app asks you to Authorize once more, and only passes on what it would notify you about itself."
+
+[[settings]]
+key = "servers"
+label = "Servers"
+type = "checklist"
+from = "/p/discord/servers"
+help = "Every message in the servers you tick gets the “Messages in chosen servers” alert, except in channels you've muted. Mentions and direct messages don't need a server ticked."
+
+[[settings]]
+key = "message_text"
+label = "Show the message text"
+type = "toggle"
+default = false
+help = "Off shows just who it's from and where. Think twice if your deck is on stream."
+
+[[settings]]
+key = "quiet_dnd"
+label = "Stay quiet on Do Not Disturb"
+type = "toggle"
+default = true
+help = "No message alerts while your Discord status is Do Not Disturb. (Vesktop; the Discord app always does this.)"

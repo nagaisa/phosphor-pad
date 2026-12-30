@@ -10,6 +10,7 @@ const DEFAULTS = {
   idleAfter: 0,            // minutes without a touch before the idle screen; 0 = never
   idleStyle: 'clock',      // 'clock' | 'viz' | a theme pack's
   idleInfo: true,          // weather and now playing on the idle screen
+  fit: 'fill',             // 'fill' (keys stretch to use the whole screen) | 'square' | 'look' (as the look says)
   alertsShow: 'all',       // 'all' | 'small' (full-screen looks as banners) | 'off': alerts on this device
   debug: false,            // debug overlay on the deck
   profiler: false,         // profiler panel (profiler.js)

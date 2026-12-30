@@ -108,22 +108,29 @@ const EVENTS = [
   { kind: 'prediction', label: 'Prediction results', title: 'Yes', detail: 'won “Will we win?”: 40 people share 12K points', min: 'From how many points' },
 ];
 
-/** Settings → Plugins → Twitch: for each kind of event, off / banner / full screen, a minimum,
+const MESSAGES = [
+  { kind: 'dm', label: 'Direct messages', title: 'Sam', detail: 'sent you a message', id: 'discord' },
+  { kind: 'mention', label: 'Mentions of you', title: 'Sam', detail: 'mentioned you in #general · Friends', id: 'discord' },
+  { kind: 'server', label: 'Messages in chosen servers', title: 'Sam', detail: 'wrote in #general · Friends', id: 'discord' },
+];
+
+/** Settings → Plugins → Twitch, and Discord's messages (events: 'discord'): for each kind of event, off / banner / full screen, a minimum,
  *  a sound and whether it repeats, with a preview. The value is the whole object; the current one
  *  (with older settings folded in) comes from `from`. */
 export function eventAlertsField(f, value, onChange) {
+  const events = f.events === 'discord' ? MESSAGES : EVENTS;
   const body = h('div.ev-alerts', {}, h('span.dim.mono', {}, 'Loading…'));
   let rules = null;
   const save = () => onChange(JSON.parse(JSON.stringify(rules)));
   const render = () => {
-    const rows = EVENTS.map((e) => {
+    const rows = events.map((e) => {
       const r = rules[e.kind];
       const set = (k, v, again = false) => { r[k] = v; save(); if (again) render(); };
       const style = h('select.in', { onChange: (ev) => set('style', ev.target.value, true) },
         [{ value: 'off', label: 'Off' }, ...alertStyles()].map(({ value: v, label: l }) => h('option', { value: v, selected: r.style === v }, l)));
       const on = r.style !== 'off';
-      const alertOf = () => ({ id: `twitch:preview:${e.kind}`, style: r.style, level: 'done',
-        title: e.title, detail: e.detail, value: '', buttons: e.kind === 'raid' ? [{ label: 'Shout out' }, { label: 'Open' }] : e.kind === 'redeem' ? [{ label: 'Done' }, { label: 'Refund' }] : ['ad', 'hype', 'poll', 'prediction'].includes(e.kind) ? [] : [{ label: 'Open' }], sound: r.sound?.url || '', volume: Number(rules.volume ?? 80), repeat: !!r.repeat && !!r.sound });
+      const alertOf = () => ({ id: `${e.id || 'twitch'}:preview:${e.kind}`, style: r.style, level: 'done',
+        title: e.title, detail: e.detail, value: '', buttons: e.id ? [] : e.kind === 'raid' ? [{ label: 'Shout out' }, { label: 'Open' }] : e.kind === 'redeem' ? [{ label: 'Done' }, { label: 'Refund' }] : ['ad', 'hype', 'poll', 'prediction'].includes(e.kind) ? [] : [{ label: 'Open' }], sound: r.sound?.url || '', volume: Number(rules.volume ?? 80), repeat: !!r.repeat && !!r.sound });
       const preview = () => previewAlert(alertOf());
       return h(`div.ev-row${on ? '' : '.ev-off'}`, {},
         h('div.row.wrap', {}, h('b.ev-name', {}, e.label), style, on ? btn('Preview', preview, { cls: 'sm', ic: 'eye' }) : null,
@@ -141,7 +148,32 @@ export function eventAlertsField(f, value, onChange) {
     vol.append(volText);
     body.replaceChildren(...rows, vol);
   };
-  api('GET', f.from).then((r) => { rules = value && typeof value === 'object' && value.follow ? { ...r, ...value } : r; render(); })
+  api('GET', f.from).then((r) => { rules = value && typeof value === 'object' && value[events[0].kind] ? { ...r, ...value } : r; render(); })
     .catch((err) => body.replaceChildren(h('span.dim', {}, err.message)));
   return h('div.fld', {}, h('span.lbl', {}, f.label), f.help ? h('p.help', {}, f.help) : null, body);
+}
+
+/** Things to tick from a list the plugin gives ({options: [{value, label}], note}), e.g. Discord servers. The value
+ *  is the ticked ones as {value, label}, so they're still named when the list can't be read. */
+export function checklistField(f, value, onChange) {
+  let on = Array.isArray(value) ? value : [];
+  const note = h('p.help.warn', { hidden: true });
+  const list = h('div.check-list', {}, h('span.dim.mono', {}, 'Loading…'));
+  const find = h('input.in', { type: 'search', placeholder: 'Find…', 'aria-label': `Find in ${f.label}`, hidden: true, onInput: () => {
+    for (const el of list.children) el.hidden = !el.textContent.toLowerCase().includes(find.value.trim().toLowerCase());
+  } });
+  const draw = (options) => {
+    const all = [...options, ...on.filter((s) => !options.some((o) => o.value === s.value))].sort((a, b) => a.label.localeCompare(b.label));
+    const ticked = (o) => on.some((s) => s.value === o.value);
+    all.sort((a, b) => ticked(b) - ticked(a)); // the ticked ones first
+    find.hidden = all.length < 9;
+    list.replaceChildren(...(all.length ? all.map((o) => h('label.row', {}, h('input', { type: 'checkbox', checked: ticked(o), onChange: (e) => {
+      on = on.filter((s) => s.value !== o.value);
+      if (e.target.checked) on = [...on, { value: o.value, label: o.label }];
+      onChange(on);
+    } }), h('span', {}, o.label))) : [h('span.dim', {}, 'None to show.')]));
+  };
+  api('GET', f.from).then((r) => { draw(r.options || []); note.textContent = r.note || ''; note.hidden = !r.note; })
+    .catch(() => { draw([]); note.textContent = 'Turn this plugin on to see the list.'; note.hidden = false; });
+  return h('div.fld', {}, h('span.lbl', {}, f.label), note, find, list, f.help ? h('p.help', {}, f.help) : null);
 }

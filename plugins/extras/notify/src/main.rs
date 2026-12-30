@@ -14,7 +14,7 @@ use regex::Regex;
 use serde_json::{json, Value};
 use tokio::sync::watch;
 
-use phosphor_sdk::{Action, PluginApi, RouteResponse};
+use phosphor_sdk::{Action, Follow, PluginApi, RouteResponse};
 
 #[derive(Clone)]
 struct Notif {
@@ -26,6 +26,8 @@ struct Notif {
 
 struct Watcher {
     api: Arc<PluginApi>,
+    /// What Do Not Disturb (System Alerts) hides: {desktop, discord}
+    dnd: Follow,
     started: AtomicBool,
     last: Mutex<Option<Notif>>,
     unread: Mutex<u32>,
@@ -49,6 +51,12 @@ impl Watcher {
         let list = self.api.setting_str("ignore").to_lowercase();
         let app = app.to_lowercase();
         list.split([',', '\n']).map(str::trim).any(|x| !x.is_empty() && app.contains(x))
+    }
+
+    /// Do Not Disturb is hiding this app's notifications.
+    fn hushed(&self, app: &str) -> bool {
+        let (dnd, app) = (self.dnd.get(), app.to_lowercase());
+        dnd["desktop"] == true || (dnd["discord"] == true && ["discord", "vesktop", "vencord"].iter().any(|d| app.contains(d)))
     }
 
     /// Start listening (once).
@@ -88,7 +96,7 @@ impl Watcher {
             }
             type Args = (String, u32, String, String, String, Vec<String>, HashMap<String, zbus::OwnedVariant>, i32);
             let Ok((app, _id, _icon, summary, body, ..)) = msg.body().deserialize::<Args>() else { continue };
-            if self.ignored(&app) || (summary.trim().is_empty() && body.trim().is_empty()) {
+            if self.ignored(&app) || self.hushed(&app) || (summary.trim().is_empty() && body.trim().is_empty()) {
                 continue;
             }
             *self.last.lock() = Some(Notif { app: plain(&app), summary: plain(&summary), body: plain(&body), at: chrono::Utc::now().timestamp_millis() });
@@ -113,7 +121,7 @@ impl Watcher {
 
     /// The notification to show, if it hasn't timed out. Timing out also clears the new-count.
     fn current(&self) -> Option<Notif> {
-        if self.clears_in().is_some_and(|ms| ms <= 0) {
+        if self.clears_in().is_some_and(|ms| ms <= 0) || self.last.lock().as_ref().is_some_and(|n| self.hushed(&n.app)) {
             *self.last.lock() = None;
             *self.unread.lock() = 0;
         }
@@ -138,7 +146,7 @@ fn main() {
 
 fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
     let (tx, _) = watch::channel(0);
-    let w = Arc::new(Watcher { api: api.clone(), started: AtomicBool::new(false), last: Mutex::default(), unread: Mutex::new(0), error: Mutex::default(), changed: tx });
+    let w = Arc::new(Watcher { api: api.clone(), dnd: api.follow("alerts/dnd"), started: AtomicBool::new(false), last: Mutex::default(), unread: Mutex::new(0), error: Mutex::default(), changed: tx });
 
     // polled by the status line
     let w1 = w.clone();
@@ -159,6 +167,7 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
                 w.ensure();
                 let mut rx = w.changed.subscribe();
                 let mut settings = w.api.watch_settings();
+                let mut quiet = w.dnd.watch(); // Do Not Disturb turned on
                 loop {
                     let v = w.json();
                     let unread = v["unread"].as_u64().unwrap_or(0);
@@ -176,6 +185,7 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
                     tokio::select! {
                         r = rx.changed() => if r.is_err() { return Ok(()) },
                         _ = settings.changed() => {}
+                        _ = quiet.changed() => {}
                         _ = async { match clear { Some(d) => tokio::time::sleep(d).await, None => std::future::pending().await } } => {}
                     }
                 }

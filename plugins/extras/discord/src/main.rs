@@ -20,12 +20,16 @@ use serde_json::{json, Value};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::{mpsc, oneshot, watch};
 
-use phosphor_sdk::{Action, Ctx, PluginApi};
+use phosphor_sdk::{Action, Ctx, PluginApi, RouteResponse};
+
+mod messages;
 
 /// Form fields for a token request.
 type Form<'a> = &'a [(&'a str, &'a str)];
 
 const SCOPES: [&str; 3] = ["rpc", "rpc.voice.read", "rpc.voice.write"];
+/// Asked for as well once message alerts are on.
+const NOTIFY_SCOPE: &str = "rpc.notifications.read";
 
 #[derive(Default, Clone, PartialEq)]
 enum Link {
@@ -95,6 +99,8 @@ struct Discord {
     /// May sign-in open Discord's Authorize window? Once per settings change, then only on a key press.
     may_ask: std::sync::atomic::AtomicBool,
     retry: tokio::sync::Notify,
+    /// The servers you're in ({value, label}), and when they were read.
+    servers: Mutex<Option<(std::time::Instant, Vec<Value>)>>,
 }
 
 // ───────────── framing ─────────────
@@ -211,7 +217,12 @@ async fn vesktop_run(shortcut: &str) -> Result<()> {
 // Vesktop's state (muted, deafened, call, who's speaking) can only be read from inside the app.
 // When Vesktop runs with --remote-debugging-port, we ask Discord's own stores for it a few times
 // a second through the Chrome DevTools protocol. Read-only: commands still go through the socket.
-const VESKTOP_STATE_JS: &str = r#"(() => { try {
+//
+// With message alerts on, it also listens for new messages in there and keeps the ones on the list
+// (WANT, see messages.rs) until we say we have them (ACK), so an answer that gets lost loses no message. It
+// calls NUDGE when one comes, so we ask at once. It stops by itself once nobody asks any more.
+const NUDGE: &str = "__phosphorNudge";
+const VESKTOP_STATE_JS: &str = r#"(() => { const WANT = __WANT__, SERVERS = __SERVERS__, ACK = __ACK__; try {
   const P = (window.__phosphor ??= {});
   if (!P.s) {
     const f = Vencord.Webpack.findStore;
@@ -221,8 +232,47 @@ const VESKTOP_STATE_JS: &str = r#"(() => { try {
   const me = u.getCurrentUser()?.id ?? "";
   const ch = sc.getVoiceChannelId() ?? null;
   const speaking = ch ? Object.keys(vs.getVoiceStatesForChannel(ch) ?? {}).filter((id) => sp.isSpeaking(id)) : [];
-  return { ok: true, me, mute: m.isSelfMute(), deaf: m.isSelfDeaf(), channel: ch, name: ch ? (c.getChannel(ch)?.name ?? "") : "", speaking };
-} catch (e) { window.__phosphor = {}; return { ok: false, error: String(e) }; } })()"#;
+  const out = { ok: true, me, mute: m.isSelfMute(), deaf: m.isSelfDeaf(), channel: ch, name: ch ? (c.getChannel(ch)?.name ?? "") : "", speaking };
+  try {
+    if (WANT || SERVERS) P.g ??= Vencord.Webpack.findStore("GuildStore");
+    if (SERVERS) out.servers = Object.values(P.g.getGuilds()).map((g) => ({ value: g.id, label: g.name }));
+    if (P.n && P.n.v !== 2) P.n.stop(); // left by an older Phosphor
+    if (!WANT) P.n?.stop();
+    else {
+      if (!P.n) {
+        const f = Vencord.Webpack.findStore, F = Vencord.Webpack.Common.FluxDispatcher;
+        const rel = f("RelationshipStore"), pres = f("PresenceStore"), mutes = f("UserGuildSettingsStore");
+        const n = { v: 2, q: [], seq: 0, want: WANT, at: Date.now() };
+        const hear = (e) => {
+          if (Date.now() - n.at > 30000) return n.stop();
+          const w = n.want, x = e.message, mine = u.getCurrentUser()?.id;
+          if (!x?.author || e.optimistic || x.author.id === mine || ![0, 19, 20, 23].includes(x.type ?? 0) || (x.flags & 4096)) return;
+          const chan = c.getChannel(e.channelId ?? x.channel_id);
+          if (!chan || rel?.isBlocked?.(x.author.id)) return;
+          const guild = chan.guild_id || "", named = (x.mentions ?? []).some((p) => (p.id ?? p) === mine);
+          if (!((named && w.mention) || (guild ? w.servers.includes(guild) : w.dm))) return;
+          if (!(named && w.mention) && mutes?.isChannelMuted?.(guild || null, chan.id)) return;
+          if (w.quiet && pres?.getStatus?.(mine) === "dnd") return;
+          if (document.hasFocus() && sc.getChannelId?.() === chan.id) return;
+          const who = (p) => (p?.id ? { id: p.id, username: p.username, global_name: p.global_name ?? p.globalName, avatar: p.avatar } : { id: p });
+          n.seq = Math.max(n.seq + 1, Date.now());
+          n.q.push({ seq: n.seq, channel: chan.id, name: chan.name ?? "", group: chan.type === 3, guild, guildName: guild ? (P.g.getGuild(guild)?.name ?? "") : "",
+            message: { content: x.content ?? "", author: who(x.author), mentions: (x.mentions ?? []).map(who), attachments: (x.attachments ?? []).map(() => 1), sticker_items: (x.sticker_items ?? []).map(() => 1) } });
+          if (n.q.length > 50) n.q.shift();
+          window.__phosphorNudge?.("");
+        };
+        const on = (e) => { try { hear(e); } catch {} };
+        n.stop = () => { F.unsubscribe("MESSAGE_CREATE", on); if (P.n === n) P.n = null; };
+        F.subscribe("MESSAGE_CREATE", on);
+        P.n = n;
+      }
+      P.n.want = WANT; P.n.at = Date.now();
+      P.n.q = P.n.q.filter((x) => x.seq > ACK);
+      out.msgs = P.n.q.slice();
+    }
+  } catch (e) { out.error2 = String(e); }
+  return out;
+} catch (e) { try { window.__phosphor?.n?.stop(); } catch {} window.__phosphor = {}; return { ok: false, error: String(e) }; } })()"#;
 
 #[cfg(not(unix))]
 async fn vesktop_run(_shortcut: &str) -> Result<()> {
@@ -320,6 +370,9 @@ impl Discord {
         s.set("access_token", json!(token));
         s.set("refresh_token", v["refresh_token"].clone());
         s.set("expires_at", json!(now() + v["expires_in"].as_i64().unwrap_or(604_800)));
+        if let Some(scope) = v["scope"].as_str() {
+            s.set("scope", json!(scope));
+        }
         s.set("client_id", json!(pairs.iter().find(|p| p.0 == "client_id").map(|p| p.1)));
         Ok(())
     }
@@ -328,8 +381,18 @@ impl Discord {
     async fn sign_in(&self, client_id: &str, secret: &str) -> Result<()> {
         let s = &self.api.storage;
         if s.get("client_id").as_str() != Some(client_id) {
-            for k in ["access_token", "refresh_token", "expires_at"] {
+            for k in ["access_token", "refresh_token", "expires_at", "scope", "asked_notify"] {
                 s.set(k, Value::Null);
+            }
+        }
+        // signed in before message alerts were turned on: ask for those too, once. If that's turned
+        // down, the mute keys carry on with the sign-in they have.
+        let signed_in_before = s.get("refresh_token").is_string();
+        if signed_in_before && self.wants_messages() && !self.may_read() && s.get("asked_notify") != json!(true) && self.may_ask.swap(false, Ordering::Relaxed) {
+            s.set("asked_notify", json!(true));
+            match self.authorize(client_id, secret).await {
+                Ok(()) => return Ok(()),
+                Err(e) => self.api.notify(&format!("Discord: no message alerts ({e:#})"), "error"),
             }
         }
         let fresh = s.get("expires_at").as_i64().is_some_and(|t| t > now() + 3600);
@@ -350,9 +413,25 @@ impl Discord {
         if !self.may_ask.swap(false, Ordering::Relaxed) {
             return Err(NeedsSignIn.into());
         }
+        self.authorize(client_id, secret).await
+    }
+
+    fn wants_messages(&self) -> bool {
+        !messages::wanted(&self.api.settings()).is_null()
+    }
+
+    /// Discord's "Authorize" window, and signing in with what it gives.
+    async fn authorize(&self, client_id: &str, secret: &str) -> Result<()> {
+        let s = &self.api.storage;
+        let messages = self.wants_messages();
         self.set_link(Link::Authorizing);
-        self.api.notify("Discord: click Authorize in the Discord window to let Phosphor control your mic.", "info");
-        let mut args = json!({"client_id": client_id, "scopes": SCOPES});
+        self.api.notify(if messages { "Discord: click Authorize in the Discord window to let Phosphor control your mic and see notifications." }
+                        else { "Discord: click Authorize in the Discord window to let Phosphor control your mic." }, "info");
+        let mut scopes = SCOPES.to_vec();
+        if messages {
+            scopes.push(NOTIFY_SCOPE);
+        }
+        let mut args = json!({"client_id": client_id, "scopes": scopes});
         if s.get("send_redirect") == json!(true) {
             args["redirect_uri"] = json!("http://localhost"); // Discord asked for it last time
         }
@@ -428,6 +507,9 @@ impl Discord {
         self.apply_voice(&v);
         self.request("SUBSCRIBE", json!({}), Some("VOICE_SETTINGS_UPDATE"), Duration::from_secs(5)).await?;
         let _ = self.request("SUBSCRIBE", json!({}), Some("VOICE_CHANNEL_SELECT"), Duration::from_secs(5)).await;
+        if self.wants_messages() && let Err(e) = self.request("SUBSCRIBE", json!({}), Some("NOTIFICATION_CREATE"), Duration::from_secs(5)).await {
+            tracing::warn!("Discord message alerts: {e:#}");
+        }
         self.set_link(Link::Ready);
         if let Ok(ch) = self.cmd("GET_SELECTED_VOICE_CHANNEL", json!({})).await {
             let id = ch["id"].as_str().map(String::from);
@@ -444,6 +526,10 @@ impl Discord {
                 let uid = d["user_id"].as_str().unwrap_or("").to_string();
                 let mut st = self.st.lock();
                 if evt == "SPEAKING_START" { st.speaking.insert(uid); } else { st.speaking.remove(&uid); }
+            }
+            "NOTIFICATION_CREATE" => {
+                tokio::spawn(self.clone().from_discord(d.clone()));
+                return;
             }
             "VOICE_CHANNEL_SELECT" => {
                 let me = self.clone();
@@ -478,11 +564,12 @@ impl Discord {
                     self.set_link(Link::Ready);
                     self.emit();
                     let port = phosphor_sdk::num(&s["vesktop_port"]).unwrap_or(9223.0) as u16;
-                    let live = tokio::spawn(self.clone().vesktop_live(port));
+                    let mut live = tokio::task::JoinSet::new(); // ends with this task too, when the settings change
+                    live.spawn(self.clone().vesktop_live(port));
                     while vesktop_socket().await.is_some() {
                         tokio::time::sleep(Duration::from_secs(3)).await;
                     }
-                    live.abort();
+                    drop(live);
                     tracing::info!("Vesktop closed");
                     {
                         let mut st = self.st.lock();
@@ -665,10 +752,16 @@ impl Discord {
         let url = target["webSocketDebuggerUrl"].as_str().ok_or_else(|| anyhow!("the Discord window is already being debugged"))?;
         let (ws, _) = tokio_tungstenite::connect_async(url).await?;
         let (mut tx, mut rx) = ws.split();
-        let mut id = 0u64;
+        let mut id = 1u64;
+        tx.send(Message::text(json!({"id": id, "method": "Runtime.addBinding", "params": {"name": NUDGE}}).to_string())).await?;
         loop {
             id += 1;
-            let req = json!({"id": id, "method": "Runtime.evaluate", "params": {"expression": VESKTOP_STATE_JS, "returnByValue": true}});
+            let mut nudged = false;
+            let want = messages::wanted(&self.api.settings());
+            let servers = self.servers.lock().as_ref().is_none_or(|(at, _)| at.elapsed() > Duration::from_secs(60));
+            let js = VESKTOP_STATE_JS.replace("__WANT__", &want.to_string()).replace("__SERVERS__", &servers.to_string())
+                .replace("__ACK__", &messages::received().to_string());
+            let req = json!({"id": id, "method": "Runtime.evaluate", "params": {"expression": js, "returnByValue": true}});
             tx.send(Message::text(req.to_string())).await?;
             let reply = tokio::time::timeout(Duration::from_secs(3), async {
                 while let Some(m) = rx.next().await {
@@ -677,6 +770,7 @@ impl Discord {
                         if v["id"] == json!(id) {
                             return Ok(v);
                         }
+                        nudged |= v["method"] == "Runtime.bindingCalled";
                     }
                 }
                 Err(anyhow!("Vesktop closed the debug connection"))
@@ -702,6 +796,7 @@ impl Discord {
                 if changed {
                     self.emit();
                 }
+                self.from_vesktop(r, r["me"].as_str().unwrap_or(""));
             } else {
                 // Discord is still loading, or a store wasn't found
                 tracing::debug!("Vesktop live status: {}", r["error"].as_str().or(reply["result"]["exceptionDetails"]["text"].as_str()).unwrap_or("no answer"));
@@ -711,7 +806,18 @@ impl Discord {
             }
             // who's talking changes fast: read it often only while a deck shows a Discord key
             let quick = self.api.status().watched && self.api.any_mounted();
-            tokio::time::sleep(Duration::from_millis(if quick { 200 } else { 2000 })).await;
+            let pause = tokio::time::sleep(Duration::from_millis(if quick { 200 } else if want.is_null() { 2000 } else { 1000 }));
+            tokio::pin!(pause);
+            while !nudged {
+                tokio::select! {
+                    _ = &mut pause => break,
+                    m = rx.next() => match m {
+                        Some(Ok(Message::Text(t))) => nudged = serde_json::from_str::<Value>(t.as_str()).is_ok_and(|v| v["method"] == "Runtime.bindingCalled"),
+                        Some(Ok(_)) => {}
+                        _ => bail!("Vesktop closed the debug connection"),
+                    },
+                }
+            }
         }
     }
 
@@ -767,7 +873,7 @@ fn main() {
 fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
     let (tx, _) = watch::channel(0);
     let dc = Arc::new(Discord { api: api.clone(), st: Mutex::default(), out: Mutex::new(None), pending: Mutex::default(), nonce: AtomicU64::new(1), changed: tx,
-        may_ask: std::sync::atomic::AtomicBool::new(true), retry: tokio::sync::Notify::new() });
+        may_ask: std::sync::atomic::AtomicBool::new(true), retry: tokio::sync::Notify::new(), servers: Mutex::default() });
     {
         let (d, mut rx) = (dc.clone(), api.watch_settings());
         api.task(async move {
@@ -776,11 +882,22 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
                 let _ = rx.changed().await;
                 conn.abort(); // settings changed: start over with the new ones
                 d.may_ask.store(true, Ordering::Relaxed); // new settings may ask once more
+                d.api.storage.set("asked_notify", Value::Null);
                 *d.out.lock() = None;
                 d.set_link(Link::Offline);
             }
         });
     }
+    let d = dc.clone();
+    api.route("message-alerts", move |_q: HashMap<String, String>| {
+        let v = messages::rules(&d.api.settings());
+        async move { Ok(RouteResponse::json(&v)) }
+    });
+    let d = dc.clone();
+    api.route("servers", move |_q: HashMap<String, String>| {
+        let d = d.clone();
+        async move { Ok(RouteResponse::json(&d.servers_json().await)) }
+    });
     let c = |x: &Arc<Discord>| x.clone();
     let (m1, m2, d1, d2, v1, v2) = (c(&dc), c(&dc), c(&dc), c(&dc), c(&dc), c(&dc));
     let mode = json!([{"key": "mode", "label": "Do", "type": "select", "default": "toggle",

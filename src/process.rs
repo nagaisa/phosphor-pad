@@ -469,6 +469,7 @@ impl Process {
             "alert" => crate::alerts::raise_json(app, &self.id, &m["alert"]),
             "alert-clear" => crate::alerts::clear(app, text("id")),
             "alert-dismiss" => crate::alerts::dismiss(app, m["id"].as_str()),
+            "alert-hide" => crate::alerts::hide(app, &self.id, &m["ids"]),
             "publish" => app.plugins.topics.publish(app, &format!("{}/{}", self.id, text("topic")), m["value"].clone()),
             "follow" => app.plugins.topics.follow(app, self, text("topic")),
             "unfollow" => app.plugins.topics.unfollow(app, self, text("topic")),

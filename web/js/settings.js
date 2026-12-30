@@ -3,7 +3,7 @@ import { S, mutate, emit, on, gridOf, saveNow, layoutRoot } from './store.js';
 import { tabList, layoutOf, nextTab, locateTab, addLayout, addTabFolder, renameTab, duplicateLayout, deleteLayout, deleteTabFolder, moveTab, nudgeTab, layoutBundle, addLayoutFrom } from './tabs.js';
 import { TEMPLATES, TEMPLATE_GROUPS } from './templates.js';
 import { api } from './api.js';
-import { eventAlertsField, soundsPage } from './alertui.js';
+import { eventAlertsField, checklistField, soundsPage } from './alertui.js';
 import { alertStyles, previewAlert, previewAlerts, previewEverywhere, showRecent } from './alerts.js';
 import { h, btn, iconBtn, toast, modal, confirmDialog, choiceDialog, promptDialog, field, colorInput, segmented, pickFile, popMenu } from './ui.js';
 import { unsavedLook, isSaved, saveActiveLook, revertLook, completeLook, addLook, addFolder, switchLook, renameLook, duplicateLook, deleteLook, moveLook, moveTo, allLooks, folders, locate } from './looks.js';
@@ -629,7 +629,7 @@ function lookView(again) {
 
     block('Layout', 'How the deck uses the screen. These stay put when you switch looks or packs.',
       seg('Key shape', [opt('square', 'Square'), opt('fill', 'Fill the screen')], t.keyShape === 'fill' ? 'fill' : 'square', set('keyShape'),
-        'Fill the screen stretches the keys to use all the room, so they come out wider or taller than square.'),
+        `Fill the screen stretches the keys to use all the room, so they come out wider or taller than square.${storedPrefs().fit === 'look' ? '' : ' This device has its own choice (Settings → Device → Key size), so this won’t change it here.'}`),
       seg('Largest key', [opt(0, 'No limit'), opt(100, 'Small'), opt(150, 'Medium'), opt(220, 'Large')], [100, 150, 220].includes(Number(t.maxKey)) ? Number(t.maxKey) : 0, set('maxKey'),
         'On a big screen, keeps the keys from growing past this and leaves the extra room around them.'),
       seg('Deck position', [opt('center', 'Centre'), opt('top', 'Top')], t.deckAlign === 'top' ? 'top' : 'center', set('deckAlign'), 'Where the keys sit when the screen has room to spare.'),
@@ -864,6 +864,7 @@ function pluginsView() {
 function settingField(f, value, onChange) {
   if (f.type === 'link') return linkField(f);
   if (f.type === 'event-alerts') return eventAlertsField(f, value, onChange);
+  if (f.type === 'checklist') return checklistField(f, value, onChange);
   if (f.type === 'app-rules') return rulesField(f, value, onChange);
   if (f.type === 'button') return h('div.fld', {}, h('span.lbl', {}, f.label), btn(f.text, () => api('GET', f.from).then((r) => { if (r?.message) toast(r.message, r.level || 'success'); }).catch((err) => toast(err.message, 'error')), { cls: 'sm' }), f.help ? h('p.help', {}, f.help) : null);
   if (f.type !== 'select' || !f.optionsFrom) return field(f, value, onChange);
@@ -1092,6 +1093,10 @@ function deviceView(again) {
 
   return h('div', {},
     batteryBlock(p, seg, opt, setP),
+    block('Screen on this device', null,
+      seg('Key size', [opt('fill', 'Fill the screen'), opt('square', 'Square keys'), opt('look', 'As the look says')], p.fit, setP('fit', true),
+        p.fit === 'square' ? 'Keys stay square, so there can be empty space beside or below them.'
+          : p.fit === 'look' ? 'Goes by Settings → Look → Key shape.' : 'Keys stretch to use the whole screen, with no empty space around the deck.')),
     block('Alerts on this device', 'Go-live, Twitch event, timer and warning alerts. Other devices keep their own setting.',
       seg('Show', [opt('all', 'Every look'), opt('small', 'Banners only'), opt('off', 'None')], p.alertsShow, setP('alertsShow', true),
         p.alertsShow === 'small' ? 'Full-screen looks come up as a banner here, so they never cover the deck. Cards and banners stay as they are.'

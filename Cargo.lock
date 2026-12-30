@@ -1608,6 +1608,7 @@ dependencies = [
 name = "phosphor-alerts"
 version = "0.1.0"
 dependencies = [
+ "parking_lot 0.13.0",
  "phosphor-sdk",
  "phosphor-sensors",
  "serde_json",
@@ -1690,6 +1691,7 @@ dependencies = [
  "futures-util",
  "parking_lot 0.13.0",
  "phosphor-sdk",
+ "regex",
  "serde_json",
  "tokio",
  "tokio-tungstenite 0.30.0",

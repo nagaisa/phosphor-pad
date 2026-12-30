@@ -85,6 +85,14 @@ pub fn dismiss_all(api: &PluginApi) {
     api.send(json!({"type": "alert-dismiss"}));
 }
 
+/// Keep alerts off the decks from now on, whichever plugin raises them, instead of what was hidden before
+/// (nothing: show all again). Each is the start of an id and the group it's counted in, or None to show
+/// those after all; the longest that fits decides. Held back ones are in Recent Alerts once they're no longer
+/// hidden. "phosphor/alerts" has how many of each group were hidden.
+pub fn hide(api: &PluginApi, ids: &[(&str, Option<&str>)]) {
+    api.send(json!({"type": "alert-hide", "ids": ids.iter().map(|(k, g)| (k.to_string(), json!(g))).collect::<serde_json::Map<_, _>>()}));
+}
+
 /// The looks every Phosphor has, with their label in settings and how much of the screen they take:
 /// 1 a strip along the top, 2 a corner or the edges (the deck stays usable), 3 the whole screen.
 /// Theme packs add more (docs/THEMEPACKS.md). Every alert can use any of them. web/js/alerts.js draws

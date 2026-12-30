@@ -3,6 +3,7 @@
 //! An alert stays until its cause clears it or someone dismisses it on any device. A dismissed
 //! warning stays quiet until the problem has gone away and come back.
 
+use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
 
 use parking_lot::Mutex;
@@ -44,6 +45,62 @@ const KEEP: usize = 30;
 /// When the recent alerts were last looked at (ms), for the count of new ones.
 static SEEN: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 
+/// Alerts a plugin asked to keep off the decks (Do Not Disturb), and the ones held back since.
+#[derive(Default)]
+struct Hiding {
+    owner: String,
+    /// The start of an id → the group it's counted in, or None to show it. The longest that fits decides.
+    rules: HashMap<String, Option<String>>,
+    held: Vec<(Value, Vec<Button>)>,
+    counts: HashMap<String, usize>,
+}
+static HIDING: LazyLock<Mutex<Hiding>> = LazyLock::new(Default::default);
+
+impl Hiding {
+    fn group(&self, id: &str) -> Option<&String> {
+        self.rules.iter().filter(|(k, _)| id.starts_with(k.as_str())).max_by_key(|(k, _)| k.len()).and_then(|(_, g)| g.as_ref())
+    }
+}
+
+/// From a plugin's "alert-hide" message: hide just these from now on, instead of what was hidden before.
+/// Ones that are up go away. What was held back and isn't hidden any more moves to the recent alerts,
+/// without coming up.
+pub fn hide(app: &Arc<App>, owner: &str, ids: &Value) {
+    let rules: HashMap<String, Option<String>> = ids.as_object().into_iter().flatten().map(|(k, g)| (k.clone(), g.as_str().map(String::from))).collect();
+    let gone: Vec<(String, String)> = {
+        let mut q = HIDING.lock();
+        if q.rules == rules {
+            return;
+        }
+        (q.owner, q.rules) = (owner.into(), rules);
+        let (stay, back): (Vec<_>, Vec<_>) = std::mem::take(&mut q.held).into_iter().partition(|(a, _)| q.group(a["id"].as_str().unwrap_or("")).is_some());
+        q.held = stay;
+        let groups: Vec<String> = q.rules.values().flatten().cloned().collect();
+        q.counts.retain(|g, _| groups.contains(g));
+        {
+            let mut h = HISTORY.lock();
+            h.extend(back);
+            h.make_contiguous().sort_by_key(|(a, _)| std::cmp::Reverse(a["at"].as_i64()));
+            h.truncate(KEEP);
+        }
+        let mut all = ALERTS.lock();
+        let gone = all.iter().filter(|e| q.group(&e.id).is_some()).map(|e| (e.owner.clone(), e.id.clone())).collect();
+        all.retain(|e| q.group(&e.id).is_none());
+        gone
+    };
+    for (owner, id) in gone {
+        tell_gone(app, &owner, &id);
+    }
+    changed(app);
+}
+
+/// The plugin that raised it hears that it's no longer up.
+fn tell_gone(app: &Arc<App>, owner: &str, id: &str) {
+    if let Some(p) = app.plugins.running(owner) {
+        p.send(&json!({"type": "alert-gone", "id": id}));
+    }
+}
+
 /// The alerts to show now.
 pub fn list() -> Vec<Value> {
     ALERTS.lock().iter().filter(|e| !e.dismissed).map(|e| e.alert.clone()).collect()
@@ -52,7 +109,8 @@ pub fn list() -> Vec<Value> {
 /// Tells plugins that show alerts on keys: "phosphor/alerts".
 pub fn share(app: &Arc<App>) {
     let last = HISTORY.lock().front().map(|(a, _)| a.clone());
-    app.plugins.topics.publish(app, "phosphor/alerts", json!({"list": list(), "unseen": unseen(), "last": last}));
+    let hidden = HIDING.lock().counts.clone();
+    app.plugins.topics.publish(app, "phosphor/alerts", json!({"list": list(), "unseen": unseen(), "last": last, "hidden": hidden}));
 }
 
 fn changed(app: &Arc<App>) {
@@ -87,6 +145,22 @@ pub fn raise(app: &Arc<App>, owner: &str, a: Alert) {
         alert["volume"] = json!(a.volume.min(100));
         if a.repeat {
             alert["repeat"] = json!(true);
+        }
+    }
+    {
+        let mut q = HIDING.lock();
+        if let Some(group) = q.group(a.id).cloned() {
+            alert["at"] = json!(chrono::Utc::now().timestamp_millis());
+            q.held.retain(|(h, _)| h["id"] != a.id); // the newest from the same place
+            q.held.push((alert, a.buttons));
+            if q.held.len() > KEEP {
+                q.held.remove(0);
+            }
+            *q.counts.entry(group).or_default() += 1;
+            drop(q);
+            tell_gone(app, owner, a.id);
+            share(app);
+            return;
         }
     }
     {
@@ -160,8 +234,8 @@ pub fn dismiss(app: &Arc<App>, id: Option<&str>) {
         let hit = |e: &Entry| id.is_none_or(|i| i == e.id);
         all.retain(|e| {
             let done = hit(e) && e.alert["level"] == "done";
-            if done && let Some(p) = app.plugins.running(&e.owner) {
-                p.send(&json!({"type": "alert-gone", "id": e.id}));
+            if done {
+                tell_gone(app, &e.owner, &e.id);
             }
             !done
         });
@@ -172,8 +246,11 @@ pub fn dismiss(app: &Arc<App>, id: Option<&str>) {
     changed(app);
 }
 
-/// A plugin stopped: nobody is left to say when what it warned about is over.
+/// A plugin stopped: nobody is left to say when what it warned about is over, and what it hid shows again.
 pub fn plugin_stopped(app: &Arc<App>, plugin: &str) {
+    if HIDING.lock().owner == plugin {
+        hide(app, "", &json!({}));
+    }
     let shown = {
         let mut all = ALERTS.lock();
         let mine = |e: &Entry| e.owner == plugin && e.alert["level"] == "warn";
@@ -183,5 +260,20 @@ pub fn plugin_stopped(app: &Arc<App>, plugin: &str) {
     };
     if shown {
         changed(app);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn the_longest_start_that_fits_decides() {
+        let some = |s: &str| Some(s.to_string());
+        let q = Hiding { rules: HashMap::from([("twitch:".into(), some("events")), ("twitch:live:".into(), some("live")), ("twitch:signed-out".into(), None)]), ..Default::default() };
+        assert_eq!(q.group("twitch:raid:17"), some("events").as_ref());
+        assert_eq!(q.group("twitch:live:someone"), some("live").as_ref());
+        for id in ["twitch:signed-out", "timer:set:key:a", "preview:x:twitch:raid", ""] {
+            assert_eq!(q.group(id), None, "{id}");
+        }
     }
 }

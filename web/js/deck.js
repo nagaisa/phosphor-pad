@@ -7,6 +7,7 @@ import { stripsFlash } from './effects.js';
 import { renderKey, place, fmtTime } from './keys.js';
 import { define, drawer, known, styleOf } from './packs.js';
 import { reportProblem } from './api.js';
+import { devicePrefs, onDevicePref } from './prefs.js';
 
 // What surrounds the keys. A style's `pad` is [at least, times the border setting], as a share of a key;
 // `titleBar` is extra room above the keys. terminal: a text-mode window border with a title; none: just the keys.
@@ -67,7 +68,8 @@ export function createDeck({ onPointerDown, editable = false }) {
     // "Fill the screen": keys stretch to use all the room in both directions (still no bigger than the cap);
     // the frame and text stay sized by the shorter side.
     let ux = u; let uy = u;
-    if (theme.keyShape === 'fill') {
+    const shape = editable ? 'look' : devicePrefs().fit;
+    if (shape === 'fill' || (shape === 'look' && theme.keyShape === 'fill')) {
       ux = Math.max(u, Math.floor(Math.min(cap, (r.width - gap * (cols - 1) - padK * u) / cols)));
       uy = Math.max(u, Math.floor(Math.min(cap, (r.height - gap * (rows - 1) - padV * u) / rows)));
     }
@@ -127,6 +129,7 @@ export function createDeck({ onPointerDown, editable = false }) {
   }
 
   ro.observe(root);
+  const stop = onDevicePref((key) => { if (key !== 'fit') return; if (root.isConnected) fit(); else stop(); });
   return { root, grid, device, render, update, fit };
 }
 

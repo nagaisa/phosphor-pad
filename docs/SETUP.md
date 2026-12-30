@@ -16,12 +16,16 @@ To make the keys **show the state** with Vesktop (red when muted or deafened, a 
 
 Put that in the launcher you use: `~/.config/autostart/vesktop.desktop` if it starts with your desktop, and a copy of `/usr/share/applications/vesktop.desktop` in `~/.local/share/applications/` for the app menu. Phosphor then reads Vesktop's state a few times a second, and "Turn on" / "Turn off" work too. Without the port the keys still work, but only toggle and don't light up. While the port is open, other programs on the host computer could control Vesktop (websites can't), so leave it off if you'd rather not.
 
+**Message alerts** (Settings → Plugins → Discord) need that port open too. Messages are picked out inside Vesktop, so ones you didn't ask for never leave it, and Phosphor doesn't save any.
+
 **The Discord app** only lets apps you own control voice, so you make one (it takes a minute):
 
 1. Go to [discord.com/developers/applications](https://discord.com/developers/applications) → **New Application** (any name, e.g. "Phosphor").
 2. Open **OAuth2**: copy the **Client ID** (a long number), click **Reset Secret** and copy the **Client Secret** (32 characters; not the bot token from the Bot page), add `http://localhost` under **Redirects**, and click **Save Changes**.
 3. In Phosphor: **Settings → Plugins → Discord**, paste both.
 4. Discord shows an **Authorize** window once. After that Phosphor remembers it (and renews it by itself). If sign-in fails or you close the window, Phosphor doesn't ask again by itself: the keys say what's wrong, and pressing a Discord key asks again.
+
+With message alerts on, Discord asks you to authorize once more, to let Phosphor see notifications. You then get alerts for the messages the Discord app itself notifies you about.
 
 Phosphor talks to the Discord app on the host computer (Linux and macOS; normal, Flatpak and Snap installs).
 
