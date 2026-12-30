@@ -19,7 +19,7 @@ use phosphor_sdk::{run_cmd, Action, Follow, Ctx, PluginApi, RouteResponse};
 use covers::CoverLookup;
 use live::LiveLookup;
 use lyrics::Lyrics;
-use mpris::Mpris;
+use mpris::{Hide, Levels, Mpris};
 use radio::RadioLookup;
 
 /// A fetched cover: (address, picture bytes, content type).
@@ -362,10 +362,12 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
     }
     {
         let (mp, api2, mut rx) = (mpris.clone(), api.clone(), api.watch_settings());
-        mp.prefer_music.store(api.settings()["prefer_music"].as_bool() != Some(false), Ordering::Relaxed);
+        *mp.levels.lock() = Levels::from_settings(&api.settings());
+        *mp.hide.lock() = Hide::from_settings(&api.settings());
         api.task(async move {
             while rx.changed().await.is_ok() {
-                mp.prefer_music.store(api2.settings()["prefer_music"].as_bool() != Some(false), Ordering::Relaxed);
+                *mp.levels.lock() = Levels::from_settings(&api2.settings());
+                *mp.hide.lock() = Hide::from_settings(&api2.settings());
                 mp.emit();
             }
         });
@@ -411,6 +413,16 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
                 let token = q.get("t").cloned().unwrap_or_default();
                 let (data, ct) = cover_bytes(&m, &cache, &token).await?;
                 Ok(RouteResponse { status: 200, content_type: ct, body: data, cache: Some("private, max-age=86400".into()) })
+            }
+        });
+    }
+
+    {
+        let mp = mpris.clone();
+        api.route("sources", move |_: HashMap<String, String>| {
+            let mp = mp.clone();
+            async move {
+                Ok(RouteResponse { status: 200, content_type: "application/json".into(), body: serde_json::to_vec(&json!({"sources": mp.sources()}))?, cache: None })
             }
         });
     }

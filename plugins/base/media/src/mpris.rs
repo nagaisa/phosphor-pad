@@ -274,8 +274,10 @@ pub struct Mpris {
     pub error: Mutex<Option<String>>,
     conn: Mutex<Option<Connection>>,
     changed: watch::Sender<u64>,
-    /// While music plays, a stream or video playing at the same time doesn't take over (Media plugin setting).
-    pub prefer_music: AtomicBool,
+    /// Which source wins when several play at once (Media plugin setting).
+    pub levels: Mutex<Levels>,
+    /// What never shows (Media plugin setting).
+    pub hide: Mutex<Vec<Hide>>,
 }
 
 impl Mpris {
@@ -283,7 +285,7 @@ impl Mpris {
         let (tx, _) = watch::channel(0);
         Arc::new(Mpris {
             players: Mutex::new(IndexMap::new()), arts: Mutex::new(HashMap::new()), available: AtomicBool::new(false),
-            error: Mutex::new(None), conn: Mutex::new(None), changed: tx, prefer_music: AtomicBool::new(true),
+            error: Mutex::new(None), conn: Mutex::new(None), changed: tx, levels: Mutex::default(), hide: Mutex::default(),
         })
     }
 
@@ -302,18 +304,32 @@ impl Mpris {
         v
     }
 
-    fn pick<'a>(players: &'a IndexMap<String, Player>, wanted: &str, prefer_music: bool) -> Option<&'a Player> {
+    /// Every player there is, for the settings page: what it counts as and whether a rule hides it.
+    pub fn sources(&self) -> Vec<Value> {
+        let (players, hide) = (self.players.lock(), self.hide.lock());
+        players.values().filter(|p| !m_str(&p.metadata, "xesam:title").is_empty()).map(|p| json!({
+            "player": p.identity,
+            "title": m_str(&p.metadata, "xesam:title"),
+            "kind": Levels::NAMES[kind(fullest(p, players.values())) as usize],
+            "playing": p.playing(),
+            "hidden": hidden(p, &players, &hide),
+        })).collect()
+    }
+
+    fn pick<'a>(players: &'a IndexMap<String, Player>, wanted: &str, levels: &Levels, hide: &[Hide]) -> Option<&'a Player> {
         let w = wanted.trim().to_lowercase();
-        let cands: Vec<&Player> = players.values().filter(|p| w.is_empty() || p.identity.to_lowercase().contains(&w) || p.bus.to_lowercase().contains(&w)).collect();
+        let cands: Vec<&Player> = players.values().filter(|p| !hidden(p, players, hide)).filter(|p| w.is_empty() || p.identity.to_lowercase().contains(&w) || p.bus.to_lowercase().contains(&w)).collect();
         let playing: Vec<&Player> = cands.iter().copied().filter(|p| p.playing()).collect();
         // All paused: the one that played last, not another that looks more like music.
         let paused = playing.is_empty() && cands.iter().any(|p| p.last_active > 0.0);
         let mut pool = if playing.is_empty() { cands } else { playing };
-        // Music first: with Spotify and a Twitch stream both playing, the music is what the keys show and control.
-        if prefer_music && !paused
-            && let Some(top) = pool.iter().map(|p| music_score(p)).max() {
-                pool.retain(|p| music_score(p) == top);
-            }
+        // With Spotify and a Twitch stream both playing, the one with the higher priority is what the keys show and control.
+        if !paused {
+            let level = |p: &Player| levels.of(kind(fullest(p, pool.iter().copied())));
+            let ranked: Vec<(u8, &Player)> = pool.iter().map(|p| (level(p), *p)).collect();
+            let top = ranked.iter().map(|(l, _)| *l).min();
+            pool = ranked.into_iter().filter(|(l, _)| Some(*l) == top).map(|(_, p)| p).collect();
+        }
         // Most recently active; on a tie (nothing played yet) prefer a player that has a track loaded.
         let has_title = |p: &Player| p.metadata.get("xesam:title").and_then(Value::as_str).is_some_and(|t| !t.is_empty());
         let best = pool.iter().copied().rev().max_by(|a, b| a.last_active.total_cmp(&b.last_active).then(has_title(a).cmp(&has_title(b))))?;
@@ -346,13 +362,9 @@ impl Mpris {
             return json!({"empty": true, "reason": reason});
         }
         let players = self.players.lock();
-        let Some(p) = Self::pick(&players, wanted, self.prefer_music.load(Ordering::Relaxed)) else { return json!({"empty": true, "reason": "Nothing playing"}) };
+        let Some(p) = Self::pick(&players, wanted, &self.levels.lock(), &self.hide.lock()) else { return json!({"empty": true, "reason": "Nothing playing"}) };
         let m = &p.metadata;
-        let artist = match &m.get("xesam:artist") {
-            Some(Value::Array(a)) => a.iter().filter_map(Value::as_str).filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "),
-            Some(Value::String(s)) => s.clone(),
-            _ => String::new(),
-        };
+        let artist = artist(p);
         let url = m.get("xesam:url").and_then(Value::as_str).unwrap_or("");
         let (mut title, mut artist) = clean_title(m.get("xesam:title").and_then(Value::as_str).unwrap_or(""), &artist, url);
         let live = is_live(p);
@@ -409,7 +421,7 @@ impl Mpris {
     }
 
     pub async fn command(&self, wanted: &str, method: &str, offset: Option<i64>) -> Result<()> {
-        let bus = { Self::pick(&self.players.lock(), wanted, self.prefer_music.load(Ordering::Relaxed)).map(|p| p.bus.clone()) }.ok_or_else(|| anyhow!("No media player found"))?;
+        let bus = { Self::pick(&self.players.lock(), wanted, &self.levels.lock(), &self.hide.lock()).map(|p| p.bus.clone()) }.ok_or_else(|| anyhow!("No media player found"))?;
         let conn = self.conn.lock().clone().ok_or_else(|| anyhow!("No media player found"))?;
         let proxy = Proxy::new(&conn, bus.as_str(), PATH, PLAYER_IFACE).await?;
         match offset {
@@ -652,35 +664,172 @@ fn richness(p: &Player) -> u8 {
     has("xesam:artist") as u8 * 4 + has("mpris:artUrl") as u8 * 2 + (length_us(p) > 0.0) as u8
 }
 
-/// How much a player looks like music: 2 a music app, music site or audio file, 1 a track with an album,
-/// 0 can't tell, -1 a live stream, a video call or a recording app.
-fn music_score(p: &Player) -> i8 {
+/// The kinds of source in Settings → Plugins → Media → Priority.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Kind {
+    MusicApp,
+    MusicWeb,
+    Radio,
+    Stream,
+    Video,
+    Call,
+}
+
+/// The level of each kind: 1 goes first. Where the kinds share a level, whatever started last does.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Levels([u8; 6]);
+
+impl Default for Levels {
+    fn default() -> Self {
+        Levels([1, 1, 2, 4, 3, 4])
+    }
+}
+
+impl Levels {
+    /// The names are the options of `priority` in plugin.toml, in the order of Kind.
+    const NAMES: [&str; 6] = ["music_app", "music_web", "radio", "stream", "video", "call"];
+
+    pub fn from_settings(s: &Value) -> Self {
+        // before there were levels, "Music first" could be turned off: whatever started last
+        let base = if s["prefer_music"] == json!(false) { [1; 6] } else { Self::default().0 };
+        Levels(std::array::from_fn(|i| s["priority"][Self::NAMES[i]].as_u64().map_or(base[i], |n| n.min(255) as u8)))
+    }
+    fn of(&self, k: Kind) -> u8 {
+        self.0[k as usize]
+    }
+}
+
+/// A rule for what never shows: sources of one kind (or any), if the test says so.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Hide {
+    kind: Option<Kind>,
+    test: Test,
+}
+
+#[derive(Clone, PartialEq, Debug)]
+enum Test {
+    Title(String),
+    Site(String),
+    App(String),
+    /// Microseconds
+    Shorter(f64),
+    Longer(f64),
+    NoLength,
+    NoCover,
+    NoArtist,
+}
+
+impl Hide {
+    /// From `hide` in the settings: `[{kind, by, value}]`. One that isn't filled in yet hides nothing.
+    pub fn from_settings(s: &Value) -> Vec<Self> {
+        const KINDS: [Kind; 6] = [Kind::MusicApp, Kind::MusicWeb, Kind::Radio, Kind::Stream, Kind::Video, Kind::Call];
+        s["hide"].as_array().into_iter().flatten().filter_map(|r| {
+            let kind = match r["kind"].as_str().unwrap_or("") {
+                "" => None,
+                k => Some(KINDS[Levels::NAMES.iter().position(|n| *n == k)?]),
+            };
+            let text = || Some(r["value"].as_str()?.trim().to_lowercase()).filter(|t| !t.is_empty());
+            let number = || r["value"].as_f64().or_else(|| r["value"].as_str()?.trim().replace(',', ".").parse().ok()).filter(|n| *n > 0.0);
+            let test = match r["by"].as_str()? {
+                "title" => Test::Title(text()?),
+                "site" => Test::Site(text()?),
+                "app" => Test::App(text()?),
+                "shorter" => Test::Shorter(number()? * 1e6),
+                "longer" => Test::Longer(number()? * 60e6),
+                "no_length" => Test::NoLength,
+                "no_cover" => Test::NoCover,
+                "no_artist" => Test::NoArtist,
+                _ => return None,
+            };
+            Some(Hide { kind, test })
+        }).collect()
+    }
+
+    /// `full` is the entry with the most details for what p plays (often p itself).
+    fn hits(&self, p: &Player, full: &Player) -> bool {
+        if self.kind.is_some_and(|k| k != kind(full)) {
+            return false;
+        }
+        let (url, title) = (m_str(&full.metadata, "xesam:url"), m_str(&full.metadata, "xesam:title"));
+        let length = length_us(full);
+        match &self.test {
+            Test::Title(t) => [p, full].iter().any(|p| m_str(&p.metadata, "xesam:title").to_lowercase().contains(t) || artist(p).to_lowercase().contains(t)),
+            Test::Site(t) => [p, full].iter().any(|p| m_str(&p.metadata, "xesam:url").to_lowercase().contains(t)),
+            Test::App(t) => p.identity.to_lowercase().contains(t) || p.bus.to_lowercase().contains(t),
+            Test::Shorter(us) => length > 0.0 && length < *us,
+            Test::Longer(us) => length > *us,
+            Test::NoLength => length == 0.0,
+            // YouTube's and Twitch's pictures come from the address, not from the player
+            Test::NoCover => m_str(&full.metadata, "mpris:artUrl").is_empty() && youtube_id(&url).is_none() && super::live::twitch_login(&url, &title).is_none(),
+            Test::NoArtist => artist(full).is_empty() && clean_title(&title, "", &url).1.is_empty(),
+        }
+    }
+}
+
+fn hidden(p: &Player, players: &IndexMap<String, Player>, rules: &[Hide]) -> bool {
+    !rules.is_empty() && {
+        let full = fullest(p, players.values());
+        rules.iter().any(|r| r.hits(p, full))
+    }
+}
+
+/// A browser's own entry says little, so what counts is its twin with more details, if it has one.
+fn fullest<'a>(p: &'a Player, all: impl Iterator<Item = &'a Player>) -> &'a Player {
+    all.filter(|q| same_media(p, q) && richness(q) > richness(p)).max_by_key(|q| richness(q)).unwrap_or(p)
+}
+
+fn artist(p: &Player) -> String {
+    match p.metadata.get("xesam:artist") {
+        Some(Value::Array(a)) => a.iter().filter_map(Value::as_str).filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "),
+        Some(Value::String(s)) => s.clone(),
+        _ => String::new(),
+    }
+}
+
+/// What kind of source a player is, going by its name, the page's address and what it says about the track.
+fn kind(p: &Player) -> Kind {
     let who = format!("{} {}", p.identity, p.bus).to_lowercase();
     let url = m_str(&p.metadata, "xesam:url");
     let host = url::Url::parse(&url).ok().and_then(|u| u.host_str().map(str::to_lowercase)).unwrap_or_default();
-    let title = m_str(&p.metadata, "xesam:title").to_lowercase();
+    let raw_title = m_str(&p.metadata, "xesam:title");
+    let title = raw_title.to_lowercase();
     let on = |h: &str| host == h || host.ends_with(&format!(".{h}"));
-    if ["twitch.tv", "kick.com", "trovo.live"].iter().any(|h| on(h)) || title.ends_with("- twitch") || title.ends_with("| kick")
-        || ["obs", "discord", "vesktop", "zoom", "teams", "chatterino", "streamlink"].iter().any(|a| who.contains(a))
-    {
-        return -1;
-    }
-    // a YouTube video with no length is a live stream
-    if (on("youtube.com") || on("youtu.be")) && host != "music.youtube.com" && length_us(p) == 0.0 && !url.is_empty() {
-        return -1;
-    }
+    let is = |names: &[&str]| names.iter().any(|a| who.contains(a));
+    const BROWSERS: &[&str] = &["firefox", "chrom", "browser", "brave", "vivaldi", "opera", "edge", "librewolf", "zen", "floorp", "waterfox", "epiphany", "falkon"];
     const APPS: &[&str] = &["spotify", "music", "rhythmbox", "elisa", "strawberry", "clementine", "amarok", "lollypop", "audacious",
         "cmus", "mpd", "quodlibet", "tidal", "deezer", "cider", "tauon", "feishin", "sonixd", "supersonic", "harmonoid", "amberol", "g4music", "gapless"];
     const SITES: &[&str] = &["music.youtube.com", "open.spotify.com", "soundcloud.com", "bandcamp.com", "tidal.com", "deezer.com", "music.apple.com", "music.amazon.com"];
+    let browser = is(BROWSERS);
+    let youtube = is_youtube(&url, &raw_title);
+
+    if ["twitch.tv", "kick.com", "trovo.live"].iter().any(|h| on(h)) || title.ends_with("- twitch") || title.ends_with("| kick") || is(&["chatterino", "streamlink"]) {
+        return Kind::Stream;
+    }
+    if is(&["obs", "discord", "vesktop", "zoom", "teams"]) || ["discord.com", "meet.google.com", "teams.microsoft.com", "zoom.us"].iter().any(|h| on(h)) {
+        return Kind::Call;
+    }
+    if SITES.iter().any(|h| on(h)) || is_ytmusic(&url, &raw_title) {
+        // the Spotify app gives its songs' web addresses too
+        return if !browser && is(APPS) { Kind::MusicApp } else { Kind::MusicWeb };
+    }
+    let album = !m_str(&p.metadata, "xesam:album").is_empty();
+    if youtube {
+        // a YouTube video with no length is a live stream
+        return if length_us(p) == 0.0 && !url.is_empty() { Kind::Stream } else if album { Kind::MusicWeb } else { Kind::Video };
+    }
+    if browser {
+        // A station's page names the station as the album, and its sound has no end.
+        let endless = is_live(p) || length_us(p) == 0.0;
+        return if host.contains("radio") || on("tunein.com") || on("iheart.com") || (endless && (album || title.contains("radio"))) {
+            Kind::Radio
+        } else if album { Kind::MusicWeb } else { Kind::Video };
+    }
+    if is(RADIO_APPS) || is_live(p) {
+        return Kind::Radio;
+    }
     let audio_file = url.starts_with("file://")
         && [".mp3", ".flac", ".ogg", ".oga", ".opus", ".m4a", ".aac", ".wav", ".wma", ".alac", ".aiff"].iter().any(|e| url.to_lowercase().ends_with(e));
-    if audio_file || RADIO_APPS.iter().any(|a| who.contains(a)) || APPS.iter().any(|a| who.contains(a)) || SITES.iter().any(|h| on(h)) || is_ytmusic(&url, &m_str(&p.metadata, "xesam:title")) {
-        return 2;
-    }
-    if !m_str(&p.metadata, "xesam:album").is_empty() {
-        return 1;
-    }
-    0
+    if audio_file || album || is(APPS) { Kind::MusicApp } else { Kind::Video }
 }
 
 /// Two players showing the same track (same page / video, or the same tidied title).
@@ -796,7 +945,7 @@ mod tests {
         for p in ps.values_mut() {
             p.status = "Paused".into();
         }
-        assert_eq!(Mpris::pick(&ps, "", true).unwrap().bus, "org.mpris.MediaPlayer2.chromium.instance1");
+        assert_eq!(Mpris::pick(&ps, "", &Levels::default(), &[]).unwrap().bus, "org.mpris.MediaPlayer2.chromium.instance1");
     }
 
     #[test]
@@ -826,23 +975,114 @@ mod tests {
             json!({"xesam:title": "Some Streamer - Twitch", "xesam:url": "https://www.twitch.tv/somestreamer"})));
         ps.insert("spotify".into(), player("org.mpris.MediaPlayer2.spotify", 10.0,
             json!({"xesam:title": "Song", "xesam:artist": ["Band"], "xesam:album": "Album", "mpris:length": 200000000})));
-        assert_eq!(Mpris::pick(&ps, "", true).unwrap().bus, "org.mpris.MediaPlayer2.spotify");
-        assert_eq!(Mpris::pick(&ps, "", false).unwrap().bus, "org.mpris.MediaPlayer2.firefox.instance1"); // the old way: most recent
+        assert_eq!(Mpris::pick(&ps, "", &Levels::default(), &[]).unwrap().bus, "org.mpris.MediaPlayer2.spotify");
+        assert_eq!(Mpris::pick(&ps, "", &Levels::from_settings(&json!({"prefer_music": false})), &[]).unwrap().bus, "org.mpris.MediaPlayer2.firefox.instance1"); // the old way: most recent
         // music paused: the stream that's playing shows
         ps.get_mut("spotify").unwrap().status = "Paused".into();
-        assert_eq!(Mpris::pick(&ps, "", true).unwrap().bus, "org.mpris.MediaPlayer2.firefox.instance1");
+        assert_eq!(Mpris::pick(&ps, "", &Levels::default(), &[]).unwrap().bus, "org.mpris.MediaPlayer2.firefox.instance1");
         // a live YouTube video (no length) vs YouTube Music in another tab
         let mut ps = IndexMap::new();
         ps.insert("live".into(), player("org.mpris.MediaPlayer2.chromium.instance2", 50.0,
             json!({"xesam:title": "Live now", "xesam:url": "https://www.youtube.com/watch?v=live1"})));
         ps.insert("ytm".into(), player("org.mpris.MediaPlayer2.chromium.instance3", 5.0,
             json!({"xesam:title": "Track", "xesam:url": "https://music.youtube.com/watch?v=abc"})));
-        assert_eq!(Mpris::pick(&ps, "", true).unwrap().bus, "org.mpris.MediaPlayer2.chromium.instance3");
+        assert_eq!(Mpris::pick(&ps, "", &Levels::default(), &[]).unwrap().bus, "org.mpris.MediaPlayer2.chromium.instance3");
         // a plain video with a length stays in the running and the newest still wins among equals
         let mut ps = IndexMap::new();
         ps.insert("a".into(), player("org.mpris.MediaPlayer2.vlc", 5.0, json!({"xesam:title": "Film"})));
         ps.insert("b".into(), player("org.mpris.MediaPlayer2.mpv", 9.0, json!({"xesam:title": "Clip"})));
-        assert_eq!(Mpris::pick(&ps, "", true).unwrap().bus, "org.mpris.MediaPlayer2.mpv");
+        assert_eq!(Mpris::pick(&ps, "", &Levels::default(), &[]).unwrap().bus, "org.mpris.MediaPlayer2.mpv");
+    }
+
+    #[test]
+    fn kinds() {
+        let k = |bus: &str, md: Value| kind(&player(&format!("org.mpris.MediaPlayer2.{bus}"), 1.0, md));
+        // the app gives web addresses too
+        assert_eq!(k("spotify", json!({"xesam:title": "S", "xesam:url": "https://open.spotify.com/track/1"})), Kind::MusicApp);
+        assert_eq!(k("firefox.instance1", json!({"xesam:title": "S", "xesam:url": "https://open.spotify.com/track/1"})), Kind::MusicWeb);
+        assert_eq!(k("firefox.instance1", json!({"xesam:title": "Song | YouTube Music"})), Kind::MusicWeb);
+        assert_eq!(k("vlc", json!({"xesam:title": "S", "xesam:url": "file:///a.flac"})), Kind::MusicApp);
+        assert_eq!(k("vlc", json!({"xesam:title": "Film", "xesam:url": "file:///a.mkv"})), Kind::Video);
+        assert_eq!(k("vlc", json!({"xesam:title": "Band - Song", "xesam:url": "http://wave21.example/stream"})), Kind::Radio);
+        assert_eq!(k("Shortwave", json!({"xesam:title": "Song"})), Kind::Radio);
+        // a station's page: endless in Chromium, no length in Firefox
+        assert_eq!(k("chromium.instance1", json!({"xesam:title": "Song", "xesam:album": "Wave 21", "mpris:length": i64::MAX})), Kind::Radio);
+        assert_eq!(k("firefox.instance1", json!({"xesam:title": "Song", "xesam:album": "Wave 21", "xesam:url": "https://wave21.example"})), Kind::Radio);
+        assert_eq!(k("firefox.instance1", json!({"xesam:title": "Song", "xesam:album": "Album", "mpris:length": 200000000})), Kind::MusicWeb);
+        assert_eq!(k("firefox.instance1", json!({"xesam:title": "a - Twitch"})), Kind::Stream);
+        assert_eq!(k("firefox.instance1", json!({"xesam:title": "Radio live", "xesam:url": "https://www.youtube.com/watch?v=x"})), Kind::Stream);
+        assert_eq!(k("firefox.instance1", json!({"xesam:title": "V", "xesam:url": "https://www.youtube.com/watch?v=x", "mpris:length": 200000000})), Kind::Video);
+        assert_eq!(k("vesktop", json!({"xesam:title": "Call"})), Kind::Call);
+    }
+
+    #[test]
+    fn levels_decide() {
+        let mut ps = IndexMap::new();
+        ps.insert("app".into(), player("spotify", 10.0, json!({"xesam:title": "Song"})));
+        ps.insert("web".into(), player("firefox.a", 20.0, json!({"xesam:title": "Track", "xesam:url": "https://music.youtube.com/watch?v=x"})));
+        ps.insert("radio".into(), player("shortwave", 30.0, json!({"xesam:title": "On air"})));
+        ps.insert("twitch".into(), player("firefox.b", 40.0, json!({"xesam:title": "someone - Twitch"})));
+        let pick = |ps: &IndexMap<String, Player>, s: Value| Mpris::pick(ps, "", &Levels::from_settings(&s), &[]).unwrap().bus.clone();
+        assert_eq!(pick(&ps, json!({})), "firefox.a"); // both kinds of music share a level: the last one
+        assert_eq!(pick(&ps, json!({"priority": {"music_web": 2}})), "spotify");
+        assert_eq!(pick(&ps, json!({"priority": {"music_app": 5, "music_web": 5, "radio": 3, "stream": 2}})), "firefox.b");
+        assert_eq!(pick(&ps, json!({"priority": {"music_app": 5, "music_web": 5, "radio": 1, "stream": 2}})), "shortwave");
+        assert_eq!(pick(&ps, json!({"prefer_music": false})), "firefox.b");
+        assert_eq!(pick(&ps, json!({"prefer_music": false, "priority": {"music_app": 1, "music_web": 2, "radio": 2, "stream": 2, "video": 2, "call": 2}})), "spotify");
+        // paused ones give way to what plays, whatever their level
+        ps.get_mut("app").unwrap().status = "Paused".into();
+        ps.get_mut("web").unwrap().status = "Paused".into();
+        assert_eq!(pick(&ps, json!({})), "shortwave");
+        // a browser's poor entry for the station counts as the station, not as a video
+        let mut ps = IndexMap::new();
+        ps.insert("ff".into(), player("firefox.a", 20.0, json!({"xesam:title": "Song", "xesam:url": "https://wave21.example/"})));
+        ps.insert("pbi".into(), player("plasma-browser-integration", 10.0, json!({"xesam:title": "Song", "xesam:artist": ["Band"], "xesam:album": "Wave 21", "xesam:url": "https://wave21.example/"})));
+        ps.insert("film".into(), player("mpv", 5.0, json!({"xesam:title": "Film"})));
+        assert_eq!(pick(&ps, json!({"priority": {"radio": 4, "video": 2}})), "mpv");
+        assert_eq!(pick(&ps, json!({"priority": {"radio": 1, "video": 2}})), "plasma-browser-integration");
+    }
+
+    #[test]
+    fn hiding() {
+        let mut ps = IndexMap::new();
+        ps.insert("ff".into(), player("firefox.a", 30.0, json!({"xesam:title": "Big Promo", "xesam:url": "https://shop.example/x", "mpris:length": 12_000_000})));
+        ps.insert("film".into(), player("mpv", 20.0, json!({"xesam:title": "Film", "mpris:length": 7_200_000_000i64, "mpris:artUrl": "x"})));
+        ps.insert("song".into(), player("spotify", 10.0, json!({"xesam:title": "Song", "xesam:artist": ["Band"], "mpris:length": 200_000_000, "mpris:artUrl": "x"})));
+        let hid = |ps: &IndexMap<String, Player>, rule: Value| {
+            let rules = Hide::from_settings(&json!({"hide": [rule]}));
+            ps.values().filter(|p| hidden(p, ps, &rules)).map(|p| p.bus.clone()).collect::<Vec<_>>().join(" ")
+        };
+        assert_eq!(hid(&ps, json!({"by": "title", "value": "promo"})), "firefox.a");
+        assert_eq!(hid(&ps, json!({"by": "title", "value": "BAND"})), "spotify"); // the artist too
+        assert_eq!(hid(&ps, json!({"by": "site", "value": "shop.example"})), "firefox.a");
+        assert_eq!(hid(&ps, json!({"by": "app", "value": "mpv"})), "mpv");
+        assert_eq!(hid(&ps, json!({"by": "shorter", "value": "30"})), "firefox.a");
+        assert_eq!(hid(&ps, json!({"by": "longer", "value": 60})), "mpv");
+        assert_eq!(hid(&ps, json!({"by": "no_cover"})), "firefox.a");
+        assert_eq!(hid(&ps, json!({"by": "no_artist"})), "firefox.a mpv");
+        assert_eq!(hid(&ps, json!({"by": "no_artist", "kind": "music_app"})), "");
+        assert_eq!(hid(&ps, json!({"by": "longer", "value": "1", "kind": "video"})), "mpv");
+        // not filled in, or not understood: hides nothing
+        for r in [json!({"by": "title", "value": " "}), json!({"by": "shorter", "value": "abc"}), json!({"by": "what"}), json!({"by": "no_cover", "kind": "what"}), json!({})] {
+            assert_eq!(hid(&ps, r), "");
+        }
+        // what's hidden is never shown or controlled, also by a key set to that player
+        let rules = Hide::from_settings(&json!({"hide": [{"by": "app", "value": "spotify"}, {"by": "title", "value": "promo"}]}));
+        assert_eq!(Mpris::pick(&ps, "", &Levels::default(), &rules).unwrap().bus, "mpv");
+        assert!(Mpris::pick(&ps, "spotify", &Levels::default(), &rules).is_none());
+        // unknown length isn't short; live has none; YouTube and Twitch have pictures without the player giving one
+        let mut ps = IndexMap::new();
+        ps.insert("tw".into(), player("firefox.a", 1.0, json!({"xesam:title": "someone - Twitch", "xesam:url": "https://www.twitch.tv/someone"})));
+        ps.insert("yt".into(), player("firefox.b", 1.0, json!({"xesam:title": "V", "xesam:url": "https://www.youtube.com/watch?v=x", "mpris:length": 90_000_000})));
+        assert_eq!(hid(&ps, json!({"by": "shorter", "value": 30})), "");
+        assert_eq!(hid(&ps, json!({"by": "no_length"})), "firefox.a");
+        assert_eq!(hid(&ps, json!({"by": "no_cover"})), "");
+        // a browser's poor entry goes by its fuller twin
+        let mut ps = IndexMap::new();
+        ps.insert("ff".into(), player("firefox.a", 2.0, json!({"xesam:title": "Track", "xesam:url": "https://a.example/1"})));
+        ps.insert("pbi".into(), player("plasma-browser-integration", 1.0, json!({"xesam:title": "Track", "xesam:artist": ["B"], "mpris:artUrl": "x", "mpris:length": 9_000_000, "xesam:url": "https://a.example/1"})));
+        assert_eq!(hid(&ps, json!({"by": "no_cover"})), "");
+        assert_eq!(hid(&ps, json!({"by": "shorter", "value": 30})), "firefox.a plasma-browser-integration");
     }
 
     #[test]
@@ -852,11 +1092,11 @@ mod tests {
         // Firefox's own entry resumed last (most recently active), but only has the tab title
         ps.insert("ff".into(), player("ff", 20.0, serde_json::json!({"xesam:title": "Corpse Astronomy | YouTube Music", "xesam:artist": [""], "xesam:url": url})));
         ps.insert("pbi".into(), player("pbi", 10.0, serde_json::json!({"xesam:title": "Corpse Astronomy", "xesam:artist": ["mekaloton"], "mpris:artUrl": "x", "mpris:length": 137000000, "xesam:url": url})));
-        assert_eq!(Mpris::pick(&ps, "", true).unwrap().bus, "pbi");
+        assert_eq!(Mpris::pick(&ps, "", &Levels::default(), &[]).unwrap().bus, "pbi");
         // a different track that is also playing: recency still decides
         ps.insert("vlc".into(), player("vlc", 30.0, serde_json::json!({"xesam:title": "Other", "xesam:url": "file:///a.mp3"})));
-        assert_eq!(Mpris::pick(&ps, "", true).unwrap().bus, "vlc");
+        assert_eq!(Mpris::pick(&ps, "", &Levels::default(), &[]).unwrap().bus, "vlc");
         // asking for firefox by name still gets the browser's own entry when it's the only match
-        assert_eq!(Mpris::pick(&ps, "ff", true).unwrap().bus, "ff");
+        assert_eq!(Mpris::pick(&ps, "ff", &Levels::default(), &[]).unwrap().bus, "ff");
     }
 }

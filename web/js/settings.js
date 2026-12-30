@@ -3,7 +3,7 @@ import { S, mutate, emit, on, gridOf, saveNow, layoutRoot } from './store.js';
 import { tabList, layoutOf, nextTab, locateTab, addLayout, addTabFolder, renameTab, duplicateLayout, deleteLayout, deleteTabFolder, moveTab, nudgeTab, layoutBundle, addLayoutFrom } from './tabs.js';
 import { TEMPLATES, TEMPLATE_GROUPS } from './templates.js';
 import { api } from './api.js';
-import { eventAlertsField, checklistField, soundsPage } from './alertui.js';
+import { eventAlertsField, checklistField, levelsField, sourceRulesField, soundsPage } from './alertui.js';
 import { alertStyles, previewAlert, previewAlerts, previewEverywhere, showRecent } from './alerts.js';
 import { h, btn, iconBtn, toast, modal, confirmDialog, choiceDialog, promptDialog, field, colorInput, segmented, pickFile, popMenu } from './ui.js';
 import { unsavedLook, isSaved, saveActiveLook, revertLook, completeLook, addLook, addFolder, switchLook, renameLook, duplicateLook, deleteLook, moveLook, moveTo, allLooks, folders, locate } from './looks.js';
@@ -861,10 +861,12 @@ function pluginsView() {
 
 /** A plugin setting. Selects with `optionsFrom` (a URL answering {options: [{value, label}]})
  *  fill their list when shown, e.g. the audio devices on this computer. */
-function settingField(f, value, onChange) {
+function settingField(f, value, onChange, all = {}) {
   if (f.type === 'link') return linkField(f);
   if (f.type === 'event-alerts') return eventAlertsField(f, value, onChange);
   if (f.type === 'checklist') return checklistField(f, value, onChange);
+  if (f.type === 'levels') return levelsField(f, value, onChange, all[f.evenIfOff] === false);
+  if (f.type === 'source-rules') return sourceRulesField(f, value, onChange);
   if (f.type === 'app-rules') return rulesField(f, value, onChange);
   if (f.type === 'button') return h('div.fld', {}, h('span.lbl', {}, f.label), btn(f.text, () => api('GET', f.from).then((r) => { if (r?.message) toast(r.message, r.level || 'success'); }).catch((err) => toast(err.message, 'error')), { cls: 'sm' }), f.help ? h('p.help', {}, f.help) : null);
   if (f.type !== 'select' || !f.optionsFrom) return field(f, value, onChange);
@@ -951,7 +953,7 @@ function pluginCard(p, busy) {
     const save = btn('Save', null, { cls: 'primary sm' });
     save.onclick = busy(save, async () => { await api('PUT', `/api/plugins/${p.id}/settings`, { settings: draft }); toast('Saved', 'success'); });
     settings = h('details.p-set', {}, h('summary', {}, icon('settings', 13), 'Settings'),
-      h('div', {}, p.settingsSchema.map((f) => settingField(f, draft[f.key], (v) => { draft[f.key] = v; })), save));
+      h('div', {}, p.settingsSchema.map((f) => settingField(f, draft[f.key], (v) => { draft[f.key] = v; }, draft)), save));
   }
   return h(`article.plugin.s-${p.status}`, {},
     h('div.p-head', {},

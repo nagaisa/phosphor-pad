@@ -83,6 +83,7 @@ Any field can have `help`, `placeholder` and `default`, and:
 | `solo = true` | hidden when the action is a step in a scene or Multi Action |
 | `optionsFrom = "/p/<plugin>/<path>"` | plugin settings only: a `select` filled from that [address](#web-addresses), which answers `{"options": [{value, label}]}` |
 | `type = "checklist"`, `from = "/p/<plugin>/<path>"` | plugin settings only: things to tick from the list that address answers (with a `note` to show, if any). Saved as `[{value, label}]` |
+| `type = "levels"`, `levels = 5` | plugin settings only: a level from 1 to `levels` for each of the `options` (`{value, label, help, level}`, where `level` is the default). Saved as `{value: level}`; missing until the user changes one |
 | `"@alert-looks"` in `options` | every way an alert can look, theme packs' included. In `only`, any of them |
 | `"@dancers"` in `options` | every dancer for the Lyrics key |
 

@@ -1,7 +1,7 @@
 // Controls for setting up alerts: a sound picker and the per-event table for Twitch. Used in the key
 // editor (go-live alerts on Twitch Channel keys) and in Settings → Plugins (alerts for events).
 import { api } from './api.js';
-import { h, btn, toast, modal, confirmDialog, pickFile } from './ui.js';
+import { h, btn, iconBtn, toast, modal, confirmDialog, pickFile, segmented } from './ui.js';
 import { icon } from './icons.js';
 import { previewAlert, previewEverywhere, alertStyles } from './alerts.js';
 
@@ -176,4 +176,60 @@ export function checklistField(f, value, onChange) {
   api('GET', f.from).then((r) => { draw(r.options || []); note.textContent = r.note || ''; note.hidden = !r.note; })
     .catch(() => { draw([]); note.textContent = 'Turn this plugin on to see the list.'; note.hidden = false; });
   return h('div.fld', {}, h('span.lbl', {}, f.label), note, find, list, f.help ? h('p.help', {}, f.help) : null);
+}
+
+/** A level for each option, 1 being the highest: { value: level }. even: all start on 1 instead of their own. */
+export function levelsField(f, value, onChange, even = false) {
+  const of = (o) => value?.[o.value] ?? (even ? 1 : o.level);
+  const levels = Object.fromEntries(f.options.map((o) => [o.value, of(o)]));
+  const steps = Array.from({ length: f.levels }, (_, i) => ({ value: i + 1, label: String(i + 1), title: i ? `Level ${i + 1}` : 'Level 1: goes first' }));
+  return h('div.fld', {}, h('span.lbl', {}, f.label),
+    h('div.levels', {}, f.options.map((o) => {
+      const seg = segmented(steps, levels[o.value], (v) => { levels[o.value] = v; onChange({ ...levels }); });
+      seg.setAttribute('aria-label', o.label);
+      return h('div.level', { 'data-kind': o.value }, h('div', {}, h('b', {}, o.label), o.help ? h('small.dim', {}, o.help) : null), seg);
+    })),
+    f.help ? h('p.help', {}, f.help) : null);
+}
+
+// What a rule can go by. unit: it takes a number; hint: it takes words.
+const HIDE_BY = [
+  { value: 'title', label: 'name has', hint: 'title or artist' },
+  { value: 'site', label: 'address has', hint: 'example.com' },
+  { value: 'app', label: 'app has', hint: 'firefox' },
+  { value: 'shorter', label: 'under (seconds)', unit: 'seconds' },
+  { value: 'longer', label: 'over (minutes)', unit: 'minutes' },
+  { value: 'no_length', label: 'no length (live)' },
+  { value: 'no_cover', label: 'no cover' },
+  { value: 'no_artist', label: 'no artist' },
+];
+
+/** Media: what never shows on the media keys. Saved as [{ kind, by, value }]; below it, what's open now and what the saved rules do to it. */
+export function sourceRulesField(f, value, onChange) {
+  const rules = (Array.isArray(value) ? value : []).map((r) => ({ ...r }));
+  const changed = () => onChange(rules.map((r) => ({ ...r })));
+  const body = h('div.rules');
+  const now = h('div.sources');
+  const options = (list) => list.map((o) => h('option', { value: o.value }, o.label));
+  const draw = () => body.replaceChildren(...rules.map((r, i) => {
+    const by = HIDE_BY.find((b) => b.value === r.by) || HIDE_BY[0];
+    return h('div.row.rule.hide-rule', {},
+      h('select.in', { value: r.kind || '', 'aria-label': 'Kind of source', onChange: (e) => { r.kind = e.target.value; changed(); } }, options(f.options)),
+      h('select.in', { value: by.value, 'aria-label': 'Hidden if it', onChange: (e) => { r.by = e.target.value; r.value = ''; changed(); draw(); } }, options(HIDE_BY)),
+      by.hint || by.unit ? h('input.in', { type: by.unit ? 'number' : 'text', min: by.unit ? 0 : null, step: by.unit ? 'any' : null, value: r.value ?? '', placeholder: by.unit || by.hint, 'aria-label': by.unit || 'Words', onInput: (e) => { r.value = e.target.value; changed(); } }) : null,
+      iconBtn('x', 'Remove', () => { rules.splice(i, 1); changed(); draw(); }));
+  }));
+  draw();
+  const pull = async () => {
+    try {
+      const { sources } = await api('GET', f.from);
+      now.replaceChildren(h('small.dim', {}, sources.length ? 'Open now, with the saved rules:' : 'Play something to see it here.'),
+        ...sources.map((s) => h(`div.source${s.hidden ? '.is-hid' : ''}`, {}, h('span', {}, s.title),
+          h('small.dim', {}, [s.player, f.options.find((o) => o.value === s.kind)?.label, s.playing ? 'playing' : 'paused', s.hidden ? 'hidden' : ''].filter(Boolean).join(' · ')))));
+    } catch { now.replaceChildren(h('small.dim', {}, 'Turn this plugin on to see what’s open.')); }
+  };
+  pull();
+  const timer = setInterval(() => { if (!now.isConnected) clearInterval(timer); else if (now.offsetParent) pull(); }, 2500); // only while it's unfolded
+  return h('div.fld', {}, h('span.lbl', {}, f.label), body,
+    btn('Add rule', () => { rules.push({ kind: '', by: 'title', value: '' }); changed(); draw(); }, { ic: 'plus', cls: 'sm' }), now, f.help ? h('p.help', {}, f.help) : null);
 }

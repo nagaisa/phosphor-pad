@@ -58,8 +58,33 @@ step = 0.5
 help = "If the words come too early on the radio, raise it. It comes on top of the delay found by itself, if that's on. For one song, use the clock button on the Lyrics key."
 
 [[settings]]
-key = "prefer_music"
-label = "Music first"
-type = "toggle"
-default = true
-help = "While music plays (Spotify, YouTube Music, a music app, or a track with an album), a Twitch stream, live video or call playing at the same time doesn't take over the media keys. Off: whatever started playing last."
+key = "priority"
+label = "Priority"
+type = "levels"
+levels = 5
+evenIfOff = "prefer_music"  # the switch this replaced: off meant whatever started last
+options = [
+  { value = "music_app", label = "Music apps", help = "Spotify, Elisa, Rhythmbox, audio files…", level = 1 },
+  { value = "music_web", label = "Music in a browser", help = "YouTube Music, Spotify, SoundCloud, Bandcamp…", level = 1 },
+  { value = "radio", label = "Radio", help = "A station's page, a radio app or a stream in VLC", level = 2 },
+  { value = "stream", label = "Twitch and live streams", help = "Twitch, Kick, YouTube live", level = 4 },
+  { value = "video", label = "Videos and everything else", help = "YouTube, films, other pages", level = 3 },
+  { value = "call", label = "Calls and recording", help = "Discord, Zoom, Teams, OBS", level = 4 },
+]
+help = "When several things play at once, the media keys show and control the one with the highest priority: 1 goes first. On the same number, it's whatever started last. Something paused gives way to anything that plays."
+
+[[settings]]
+key = "hide"
+label = "Hide"
+type = "source-rules"
+from = "/p/media/sources"
+options = [
+  { value = "", label = "Anything" },
+  { value = "music_app", label = "Music apps" },
+  { value = "music_web", label = "Music in a browser" },
+  { value = "radio", label = "Radio" },
+  { value = "stream", label = "Twitch and live streams" },
+  { value = "video", label = "Videos and everything else" },
+  { value = "call", label = "Calls and recording" },
+]
+help = "What fits any of these never shows on the media keys, and they don't control it. Covers Phosphor looks up online don't count as a cover here, so choose a kind of source with No cover: some browsers never give one."

@@ -1121,6 +1121,16 @@ img.k-bg.dim.art-tint { filter: var(--tint) brightness(.4); }
 .check-list label.row { gap: 10px; align-items: center; padding: 6px 0; flex-wrap: nowrap; }
 .check-list label.row[hidden] { display: none; }
 .check-list label.row > span { min-width: 0; overflow-wrap: anywhere; }
+.levels { border: 1px solid var(--line); padding: 2px 10px; margin-top: 6px; }
+.level { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 0; }
+.level + .level { border-top: 1px solid var(--line); }
+.level > div:first-child { flex: 1 1 180px; min-width: 0; }
+.level b, .level small { display: block; }
+.hide-rule { flex-wrap: wrap; }
+.hide-rule .in { flex: 1 1 130px; }
+.sources { display: grid; gap: 4px; margin-top: 8px; }
+.source span, .source small { display: block; overflow-wrap: anywhere; }
+.source.is-hid span { text-decoration: line-through; opacity: .6; }
 /* spotlight: full screen and calm, in the deck's own colour, built around the picture */
 .al-spot { position: fixed; inset: 0; display: grid; place-items: center; container-type: size; animation: fade .25s;
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 14%, var(--bg)) 0%, color-mix(in srgb, var(--bg) 96%, transparent) 70%); }
