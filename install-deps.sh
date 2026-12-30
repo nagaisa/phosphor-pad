@@ -98,7 +98,7 @@ fi
 if [ -z "$KEYS" ]; then
   echo "Hotkey and Text keys won't work until you have a program that presses keys: see docs/SYSTEMS.md."
 elif [ "$KEYS" = ydotool ]; then
-  echo "Hotkey and Text keys also need ydotool's service, ydotoold, running: see docs/SYSTEMS.md."
+  echo "Hotkey and Text keys need permission to use /dev/uinput, or ydotool's service, ydotoold, running: see docs/SYSTEMS.md."
 fi
 
 if [ -n "$ONLY_TOOLS" ]; then

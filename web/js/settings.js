@@ -4,11 +4,13 @@ import { tabList, layoutOf, nextTab, locateTab, addLayout, addTabFolder, renameT
 import { TEMPLATES, TEMPLATE_GROUPS } from './templates.js';
 import { api } from './api.js';
 import { eventAlertsField, checklistField, levelsField, sourceRulesField, soundsPage } from './alertui.js';
+import { buzz, canVibrate, sampleVibration, styleHelp, testVibration, vibrateStyles } from './vibrate.js';
 import { alertStyles, previewAlert, previewAlerts, previewEverywhere, showRecent } from './alerts.js';
 import { h, btn, iconBtn, toast, modal, confirmDialog, choiceDialog, promptDialog, field, colorInput, segmented, pickFile, popMenu } from './ui.js';
 import { unsavedLook, isSaved, saveActiveLook, revertLook, completeLook, addLook, addFolder, switchLook, renameLook, duplicateLook, deleteLook, moveLook, moveTo, allLooks, folders, locate } from './looks.js';
 import { icon } from './icons.js';
-import { frameOf } from './deck.js';
+import { frameOf, livePointer } from './deck.js';
+import { renderKey } from './keys.js';
 import { devicePrefs, storedPrefs, setDevicePref, saving, knowsBattery, charging } from './prefs.js';
 import { fontOptions, fontStack } from './fonts.js';
 import { SOURCES, statusItems } from './statusline.js';
@@ -466,7 +468,7 @@ function tabsView(again) {
       list,
       h('div.row.lk-actions', {}, btn('New layout', () => newLayout(), { ic: 'plus' }), btn('New folder', newFolder, { ic: 'folder' }))),
     block('On the deck', null,
-      field({ key: 'layoutTabs', label: 'Show layout tabs in the top bar', type: 'toggle', help: 'Shown when you have two or more layouts. Arrow keys ← → also switch layouts.' },
+      field({ key: 'layoutTabs', label: 'Show layout tabs in the top bar', type: 'toggle', help: 'Shown when you have two or more layouts. The strip scrolls when they don’t all fit. Arrow keys ← → also switch layouts.' },
         t.layoutTabs !== false, (v) => mutate((dd) => { dd.theme.layoutTabs = v; })),
       field({ key: 'offscreen', label: 'Live keys off screen', type: 'select',
         options: [opt('layout', 'Pause other layouts'), opt('page', 'Pause other pages too'), opt('all', 'Keep everything running')],
@@ -692,7 +694,7 @@ function lookView(again) {
       t.showBar ? field({ key: 'statusLine', label: 'Show the status line', type: 'toggle', help: 'The command line at the bottom, which says what each press did.' }, t.statusLine !== false, setAgain('statusLine')) : null,
       t.showBar && t.statusLine !== false ? [statusBlock(t, again),
         field({ key: 'statusClock', label: 'Clock in the status line', type: 'toggle' }, t.statusClock !== false, set('statusClock'))] : null,
-      field({ key: 'haptics', label: 'Vibrate on press', type: 'toggle' }, t.haptics, set('haptics'))));
+      field({ key: 'haptics', label: 'Vibrate on press', type: 'toggle', help: 'On Android. Its length and style are set per device, in Settings → Device.' }, t.haptics, set('haptics'))));
 }
 
 /** What the disconnect screens say, per reason. Empty fields keep Phosphor's own words; they're the same in every look. */
@@ -1075,6 +1077,37 @@ function batteryBlock(p, seg, opt, setP) {
     h('p.help.gap', {}, 'Also: the idle screen (below) pauses the deck behind it, and unless its style is Visualizer, the host computer stops sending visualizer frames to this device until it’s touched.'));
 }
 
+/** A key that does nothing but feel like one: the deck's own press handling, long press included. */
+function feelKey() {
+  const k = { id: 'feel-it', x: 0, y: 0, w: 1, h: 1, action: null, settings: {}, title: 'Feel it', icon: '', style: {}, hold: { action: 'none' } };
+  const el = renderKey(k);
+  el.tabIndex = 0;
+  el.setAttribute('aria-label', 'Feel it: tap or hold');
+  const down = livePointer({ send: () => true }, (kind) => buzz(kind, { always: true }));
+  el.addEventListener('pointerdown', (e) => { if (e.button <= 0) down(e, k, null, el); });
+  el.addEventListener('contextmenu', (e) => e.preventDefault()); // Android's own buzz would join in
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sampleVibration(); } });
+  return h('div.feel', {}, el);
+}
+
+/** How this device vibrates on a press. A change is felt right away. */
+let feel = 0;
+function vibrationBlock(p, seg, opt, setP) {
+  const can = canVibrate(); const on = p.vibrate !== 'off';
+  const sample = (wait) => { clearTimeout(feel); feel = setTimeout(sampleVibration, wait); };
+  return block('Vibration on this device', null,
+    seg('Vibrate', [opt('on', 'On'), opt('off', 'Off')], on ? 'on' : 'off', setP('vibrate', true),
+      !can ? 'This browser can’t vibrate. On Android, use Chrome. iPhones and iPads don’t allow it for web pages.'
+        : S.deck.theme.haptics ? 'When you press a key and when an alert comes up.' : 'Off for the whole deck now: turn on Vibrate on press in Settings → Look.'),
+    can && on ? [
+      field({ key: 'vibrateMs', label: 'Length', type: 'range', min: 5, max: 150, step: 5, unit: ' ms', help: 'Of a tap. Long presses are a bit longer. Many phones can’t do very short ones.' },
+        p.vibrateMs, (v) => { setDevicePref('vibrateMs', v); sample(200); }),
+      seg('Style', vibrateStyles(), p.vibrateStyle, (v) => { setP('vibrateStyle', true)(v); sample(0); }, styleHelp(p.vibrateStyle)),
+      h('div.fld', {}, h('span.lbl', {}, 'Try it'), feelKey(), h('p.help', {}, 'Tap it, or hold it for a long press. It works like a key on the deck.')),
+      h('div.row.wrap', {}, btn('Nothing happens?', () => { const r = testVibration(); toast(r.text, r.ok ? 'info' : 'warn', { timeout: 18000 }); }, { cls: 'sm' })),
+    ] : null);
+}
+
 /** This device: visualizer performance, the debug overlay, live numbers and the server log. */
 function deviceView(again) {
   const p = storedPrefs();
@@ -1099,6 +1132,7 @@ function deviceView(again) {
       seg('Key size', [opt('fill', 'Fill the screen'), opt('square', 'Square keys'), opt('look', 'As the look says')], p.fit, setP('fit', true),
         p.fit === 'square' ? 'Keys stay square, so there can be empty space beside or below them.'
           : p.fit === 'look' ? 'Goes by Settings → Look → Key shape.' : 'Keys stretch to use the whole screen, with no empty space around the deck.')),
+    vibrationBlock(p, seg, opt, setP),
     block('Alerts on this device', 'Go-live, Twitch event, timer and warning alerts. Other devices keep their own setting.',
       seg('Show', [opt('all', 'Every look'), opt('small', 'Banners only'), opt('off', 'None')], p.alertsShow, setP('alertsShow', true),
         p.alertsShow === 'small' ? 'Full-screen looks come up as a banner here, so they never cover the deck. Cards and banners stay as they are.'

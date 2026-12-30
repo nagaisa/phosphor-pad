@@ -26,6 +26,7 @@ pub struct Action {
     release: bool,
     background: bool,
     holds: Option<String>,
+    momentary: Value,
     pub(crate) press: Option<Handler>,
     pub(crate) mount: Option<Handler>,
     pub(crate) value: Option<Handler>,
@@ -37,7 +38,7 @@ impl Action {
     pub fn new(id: &str, name: &str) -> Self {
         Action {
             id: id.into(), name: name.into(), icon: String::new(), description: String::new(), fields: json!([]), size: (1, 1),
-            release: false, background: false, holds: None, press: None, mount: None, value: None, suggest: None,
+            release: false, background: false, holds: None, momentary: Value::Null, press: None, mount: None, value: None, suggest: None,
         }
     }
     /// An emoji, or "i:<glyph>" from web/js/icons.js.
@@ -92,6 +93,18 @@ impl Action {
         self.holds = Some(key.into());
         self
     }
+    /// Its keys tell when they're let go too: instead of one press, `_press: "down"` when a finger lands and
+    /// `_press: "up"` when it lifts (or the deck goes away). A plain press, without `_press`, still comes from
+    /// a Multi Action, a scene, the keyboard, and keys with a long-press, double-tap or toggle of their own.
+    pub fn momentary(mut self) -> Self {
+        self.momentary = json!(true);
+        self
+    }
+    /// The same, only for keys with the toggle setting `key` on.
+    pub fn momentary_when(mut self, key: &str) -> Self {
+        self.momentary = json!(key);
+        self
+    }
     /// Options for a field with `"suggest": true`: gets the field's key and the key's settings so far.
     pub fn on_suggest<F>(self, f: F) -> Self
     where F: Fn(&str, &Value) -> Vec<Value> + Send + Sync + 'static {
@@ -113,7 +126,7 @@ impl Action {
         json!({
             "id": self.id, "name": self.name, "icon": self.icon, "description": self.description, "fields": self.fields,
             "size": [self.size.0, self.size.1], "pressable": self.press.is_some(), "live": self.mount.is_some(), "fader": self.value.is_some(),
-            "release": self.release, "background": self.background, "suggest": self.suggest.is_some(), "holds": self.holds,
+            "release": self.release, "background": self.background, "suggest": self.suggest.is_some(), "holds": self.holds, "momentary": self.momentary,
         })
     }
 }

@@ -182,20 +182,27 @@ export function colorInput(value, onChange, { allowEmpty = true } = {}) {
   return wrap;
 }
 
+const MOD_KEYS = { Control: 'ctrl', Shift: 'shift', Alt: 'alt', Meta: 'super' };
+const PAD_KEYS = { Add: 'plus', Subtract: 'minus', Multiply: 'multiply', Divide: 'divide', Decimal: 'dot', Enter: 'enter' };
+const SYMBOL_KEYS = { Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Backquote: '`', Backslash: '\\', Comma: ',', Period: '.', Slash: '/' };
 function hotkeyInput(value, onChange, placeholder) {
   const input = h('input.in.mono', { value: value || '', placeholder: placeholder || 'ctrl+shift+m', autocomplete: 'off', onInput: (e) => onChange(e.target.value) });
-  let rec = false;
+  let rec = false; let alone = '';
   const b = btn('Record', () => { rec = !rec; b.lastChild.textContent = rec ? 'Press keys…' : 'Record'; b.classList.toggle('primary', rec); if (rec) input.focus(); }, { cls: 'sm' });
   input.addEventListener('keydown', (e) => {
     if (!rec) return;
     e.preventDefault();
-    if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+    if (MOD_KEYS[e.key]) { alone = MOD_KEYS[e.key]; return; } // on its own when it's let go with nothing else pressed
+    alone = '';
     const parts = [e.ctrlKey && 'ctrl', e.shiftKey && 'shift', e.altKey && 'alt', e.metaKey && 'super'].filter(Boolean);
     const map = { ' ': 'space', Escape: 'esc', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'enter', PrintScreen: 'print' };
-    parts.push(map[e.key] || (e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : e.code.startsWith('Digit') ? e.code.slice(5) : e.key.toLowerCase()));
-    input.value = parts.join('+'); onChange(input.value);
-    rec = false; b.lastChild.textContent = 'Record'; b.classList.remove('primary');
+    // the numpad's keys are their own; symbols go by the key they're on ("/" for "?")
+    const pad = /^Numpad(\d|Add|Subtract|Multiply|Divide|Decimal|Enter)$/.exec(e.code)?.[1];
+    parts.push(pad ? `kp${PAD_KEYS[pad] || pad}` : map[e.key] || SYMBOL_KEYS[e.code] || (e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : e.code.startsWith('Digit') ? e.code.slice(5) : e.key.toLowerCase()));
+    got(parts.join('+'));
   });
+  input.addEventListener('keyup', (e) => { if (rec && alone && MOD_KEYS[e.key] === alone) got(alone); });
+  const got = (keys) => { input.value = keys; onChange(keys); rec = false; alone = ''; b.lastChild.textContent = 'Record'; b.classList.remove('primary'); };
   return h('div.row', {}, input, b);
 }
 

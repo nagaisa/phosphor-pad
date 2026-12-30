@@ -74,7 +74,7 @@ sudo pacman -S --needed base-devel cmake libpulse pipewire
 sudo zypper install gcc cmake pulseaudio-utils pipewire-tools
 ```
 
-For hotkeys and typing, add `xdotool` on X11, `ydotool` on Plasma or GNOME with Wayland, or `wtype` on Sway and Hyprland. Then:
+For hotkeys and typing, add `xdotool` on X11 or `wtype` on Sway and Hyprland. Plasma and GNOME with Wayland need [permission or `ydotool`](docs/SYSTEMS.md#hotkeys-and-typing). Then:
 
 ```sh
 cargo build --release
@@ -102,7 +102,7 @@ In the terminal, **Ctrl+C** stops Phosphor and **Ctrl+R** restarts it. To have i
 | volume and mic | `wpctl`, `pactl` |
 | volume per app, the soundboard | `pactl` |
 | the visualizer | `pw-record`, `parec` |
-| hotkeys and typing | `xdotool` (X11), `ydotool` (Plasma and GNOME on Wayland), `wtype` (Sway, Hyprland) |
+| hotkeys and typing | `xdotool` (X11), nothing or `ydotool` (Plasma and GNOME on Wayland), `wtype` (Sway, Hyprland) |
 
 Plugins for an app or device need that app or device.
 

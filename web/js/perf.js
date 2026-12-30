@@ -53,7 +53,7 @@ export function pong(m) {
 }
 
 /** Every message this device sends (to time key presses). */
-export function sent(msg) { if (msg.t === 'press') presses.set(msg.id, performance.now()); }
+export function sent(msg) { if (msg.t === 'press' && msg.kind !== 'up') presses.set(msg.id, performance.now()); }
 export function feedback(m) {
   const t0 = presses.get(m.id);
   if (t0 === undefined) return;

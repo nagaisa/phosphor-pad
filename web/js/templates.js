@@ -5,6 +5,8 @@ const k = (action, x, y, w = 1, h = 1, settings = {}, title = '') => ({ id: `t${
 const one = (name, desc, cols, rows, keys, group = 'Everyday') => ({ group, desc, bundle: { phosphor: 'layout', version: 1, name, cols, rows, root: 'p', look: null,
   pages: { p: { id: 'p', name, parent: null, keys } } } });
 
+const pad = (keys, x, y, w = 1, h = 1) => k('system.hotkey', x, y, w, h, { keys, hold: true });
+
 export const TEMPLATES = [
   one('Music', 'Now playing, lyrics, volume and a visualizer', 8, 4, [
     k('media.now-playing', 0, 0, 2, 2), k('media.lyrics', 2, 0, 4, 2), k('ytmusic.volume', 6, 0, 1, 2), k('system.volume-fader', 7, 0, 1, 2),
@@ -63,6 +65,12 @@ export const TEMPLATES = [
     k('timers.pomodoro', 0, 0), k('timers.countdown', 1, 0, 1, 1, { minutes: 25 }, 'DEEP WORK'), k('todo.checklist', 2, 0, 2, 2), k('widgets.clock', 4, 0),
     k('todo.habit', 0, 1, 1, 1, { name: 'Stretch' }), k('todo.counter', 1, 1, 1, 1, { name: 'Water', goal: 8, unit: 'glasses' }), k('calendar.next', 4, 1),
     k('notify.last', 0, 2), k('system.mic-mute', 1, 2), k('media.play-pause', 2, 2), k('media.next', 3, 2), k('system.volume', 4, 2, 1, 1, { mode: 'mute' }),
+  ]),
+  one('Numpad', 'A numpad, with Ctrl, Shift, Alt and Super beside it to hold or tap', 5, 5, [
+    ...['ctrl', 'shift', 'alt', 'super'].map((mod, y) => k('system.modifier', 0, y, 1, 1, { mod })), pad('esc', 0, 4),
+    pad('numlock', 1, 0), pad('kpdivide', 2, 0), pad('kpmultiply', 3, 0), pad('kpminus', 4, 0),
+    ...['kp7', 'kp8', 'kp9', 'kp4', 'kp5', 'kp6', 'kp1', 'kp2', 'kp3'].map((n, i) => pad(n, 1 + (i % 3), 1 + Math.floor(i / 3))),
+    pad('kpplus', 4, 1, 1, 2), pad('kpenter', 4, 3, 1, 2), pad('kp0', 1, 4, 2, 1), pad('kpdot', 3, 4),
   ]),
   one('News & weather', 'Headlines, the forecast and your day', 5, 3, [
     k('weather.weather', 0, 0, 2, 1, { show: 'details' }), k('widgets.clock', 2, 0, 1, 1, { format: 'both' }), k('calendar.next', 3, 0), k('notify.last', 4, 0),

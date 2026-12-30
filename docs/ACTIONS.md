@@ -25,7 +25,8 @@ Everything the plugins that come with Phosphor can put on a key. Turn plugins on
 ## System
 
 - **Open App / Command**, **Open File / Folder**.
-- **Hotkey** and **Text:** press a key combination, or type a text.
+- **Hotkey** and **Text:** press a key combination, or type a text. A Hotkey without a title shows its keys. With **Stay down while held** it's down for as long as your finger is, so it repeats and works for push to talk.
+- **Modifier Key:** Ctrl, Shift, Alt or Super for the Hotkeys beside it. Hold it while you tap others, or tap it and it goes with the next one. It can also stay on until tapped again. While held or on, it works with your real keyboard and mouse too. The **Numpad** template has a set.
 - **Volume** (up, down, mute, set) and **Volume Fader**.
 - **App Volume:** a fader for one app, like a mixer channel. **App Mute** goes with it.
 - **Mic Mute.**
@@ -114,7 +115,7 @@ Phosphor listens for notifications only once you use this, and saves nothing. Th
 
 ## System Alerts
 
-Warns you over the deck when the CPU is too hot or stays overloaded, memory or the disk is nearly full, or a phone paired in KDE Connect is low. Set the limits (0 is off) and the look in **Settings → Plugins → System Alerts**. A warning you dismiss is gone from every device, and stays quiet until the problem goes away and comes back. Linux only.
+Warns you over the deck when the CPU or graphics card is too hot, the CPU stays overloaded, memory or the disk is nearly full, or a phone paired in KDE Connect is low. The CPU and the graphics card each have two temperature warnings, a heads-up and a serious one that takes its place, each with its own limit, look, text and sound. Set the limits (0 is off) and the look in **Settings → Plugins → System Alerts**. A warning you dismiss is gone from every device, and stays quiet until the problem goes away and comes back. Linux only.
 
 - **Alert Status:** whether all is well.
 - **Recent Alerts:** counts new alerts of every kind. Press for the last 30, and tap one to show it again.

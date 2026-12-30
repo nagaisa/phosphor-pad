@@ -12,6 +12,9 @@ const DEFAULTS = {
   idleInfo: true,          // weather and now playing on the idle screen
   fit: 'fill',             // 'fill' (keys stretch to use the whole screen) | 'square' | 'look' (as the look says)
   alertsShow: 'all',       // 'all' | 'small' (full-screen looks as banners) | 'off': alerts on this device
+  vibrate: 'on',           // 'off', or anything else for on: when the deck vibrates on press
+  vibrateMs: 20,           // how long a tap's buzz is
+  vibrateStyle: 'single',  // see vibrate.js
   debug: false,            // debug overlay on the deck
   profiler: false,         // profiler panel (profiler.js)
   saver: 'off',            // 'off' | 'on' | 'unplugged': battery saver

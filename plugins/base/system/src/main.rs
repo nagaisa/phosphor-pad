@@ -8,9 +8,13 @@ use anyhow::{anyhow, bail, Result};
 use parking_lot::Mutex;
 use serde_json::{json, Value};
 
+mod keyboard;
 mod keys;
+#[cfg(target_os = "linux")]
+mod uinput;
 
 use keys as K;
+use keyboard::Keyboard;
 use phosphor_sdk::open_on_computer;
 use phosphor_sdk::{run_cmd, Action, PluginApi};
 
@@ -34,10 +38,17 @@ fn key_tool(api: &PluginApi) -> String {
     if !choice.is_empty() && choice != "auto" {
         return choice;
     }
+    #[cfg(target_os = "linux")]
+    let own = uinput::allowed();
+    #[cfg(not(target_os = "linux"))]
+    let own = false;
     if std::env::var_os("WAYLAND_DISPLAY").is_some() {
         let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_lowercase();
         if which("wtype") && ["sway", "hypr", "river", "wlroots"].iter().any(|d| desktop.contains(d)) {
             return "wtype".into();
+        }
+        if own {
+            return "builtin".into();
         }
         if which("ydotool") {
             return "ydotool".into();
@@ -46,28 +57,7 @@ fn key_tool(api: &PluginApi) -> String {
             return "wtype".into();
         }
     }
-    "xdotool".into()
-}
-
-async fn run(args: Vec<String>) -> Result<String> {
-    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
-    run_cmd(&refs).await
-}
-
-async fn send_combo(api: &PluginApi, combo: &str) -> Result<()> {
-    let (mods, keys) = K::parse(combo)?;
-    let cmd = if cfg!(target_os = "macos") {
-        K::mac(&mods, &keys)?
-    } else if cfg!(target_os = "windows") {
-        K::windows(&mods, &keys)?
-    } else {
-        match key_tool(api).as_str() {
-            "wtype" => K::wtype(&mods, &keys)?,
-            "ydotool" => K::ydotool(&mods, &keys)?,
-            _ => K::xdotool(&mods, &keys)?,
-        }
-    };
-    run(cmd).await.map(|_| ())
+    if own && !which("xdotool") { "builtin".into() } else { "xdotool".into() }
 }
 
 fn audio_tool() -> Result<&'static str> {
@@ -277,6 +267,11 @@ fn main() {
     phosphor_sdk::run(setup);
 }
 
+/// The finger on a key: which deck, which key.
+fn who(ctx: &phosphor_sdk::Ctx) -> String {
+    format!("{} {}", ctx.client.as_ref().map_or("", |c| &c.id), ctx.key_id)
+}
+
 fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
     let vkeys: VolumeKeys = Arc::default();
     {
@@ -302,7 +297,9 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
             }
         });
     }
-    let (a_hot, a_type) = (api.clone(), api.clone());
+    let kb = Keyboard::new(api.clone());
+    api.task(kb.clone().run());
+    let (k_hot, k_type, k_mod, k_show) = (kb.clone(), kb.clone(), kb.clone(), kb);
     let (a_af, k_af, a_am, k_am, a_mm, k_mm) = (api.clone(), akeys.clone(), api.clone(), akeys.clone(), api.clone(), akeys.clone());
     api.on_capture(capture);
     let (a_vp, v_vp, a_vm, v_vm, a_fm, v_fm) = (api.clone(), vkeys.clone(), api.clone(), vkeys.clone(), api.clone(), vkeys.clone());
@@ -359,34 +356,79 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
             }),
         Action::new("hotkey", "Hotkey").icon("i:keyboard").desc("Presses a key combination on the host computer.")
             .fields(json!([{"key": "keys", "label": "Keys", "type": "hotkey", "placeholder": "ctrl+shift+m",
-                            "help": "Join keys with +: ctrl, shift, alt, super, enter, esc, tab, space, up, f1…f24, print."}]))
+                            "help": "Join keys with +: ctrl, shift, alt, super, enter, esc, tab, space, up, f1…f24, print, kp0…kp9 (numpad)."},
+                           {"key": "hold", "label": "Stay down while held", "type": "toggle", "default": false,
+                            "help": "Like a key on a keyboard: down until you let go. It repeats, and works for push to talk. Not with wtype, macOS or Windows, or on a key with a long press, double tap or toggle."}]))
+            .momentary_when("hold")
             .on_press(move |ctx| {
-                let api = a_hot.clone();
-                async move { send_combo(&api, &ctx.str("keys")).await }
+                let kb = k_hot.clone();
+                async move {
+                    let keys = ctx.str("keys");
+                    match ctx.str("_press").as_str() {
+                        "down" => kb.hold(&keys, &who(&ctx)).await,
+                        "up" => kb.let_go(&who(&ctx)).await,
+                        _ => kb.tap(&keys).await,
+                    }
+                }
+            }),
+        Action::new("modifier", "Modifier Key").icon("i:keyboard").desc("Ctrl, Shift, Alt or Super for your Hotkey keys: hold it, or tap it for the next one.")
+            .fields(json!([
+                {"key": "mod", "label": "Key", "type": "select", "default": "ctrl", "options": [
+                    {"value": "ctrl", "label": "Ctrl"}, {"value": "shift", "label": "Shift"}, {"value": "alt", "label": "Alt"}, {"value": "super", "label": "Super (Windows key)"}]},
+                {"key": "mode", "label": "Works", "type": "select", "default": "both", "options": [
+                    {"value": "both", "label": "While held, or tap for the next key"}, {"value": "hold", "label": "Only while held"},
+                    {"value": "next", "label": "Tap: for the next key"}, {"value": "lock", "label": "Tap: on until tapped again"}],
+                 "help": "“The next key” is the next Hotkey pressed on a deck. While held or on, it also works with your real keyboard and mouse (not with wtype, macOS or Windows)."},
+            ]))
+            .momentary()
+            .on_press(move |ctx| {
+                let kb = k_mod.clone();
+                async move {
+                    let (m, mode, who) = (ctx.str("mod"), ctx.str("mode"), who(&ctx));
+                    match ctx.str("_press").as_str() {
+                        "down" => kb.mod_down(&m, &mode, &who).await,
+                        "up" => kb.mod_up(&m, &mode, &who).await,
+                        // no finger to follow (a Multi Action, a real keyboard)
+                        _ => kb.mod_down(&m, if mode == "lock" { "lock" } else { "next" }, &who).await,
+                    }
+                }
+            })
+            .on_mount(move |ctx| {
+                let kb = k_show.clone();
+                async move {
+                    struct Shown(Arc<Keyboard>, String);
+                    impl Drop for Shown {
+                        fn drop(&mut self) {
+                            self.0.shown.lock().remove(&self.1);
+                        }
+                    }
+                    let m = ctx.str("mod");
+                    kb.shown.lock().insert(ctx.key_id.clone(), m.clone());
+                    let _g = Shown(kb.clone(), ctx.key_id.clone());
+                    ctx.set(kb.look(&m));
+                    std::future::pending::<()>().await;
+                    Ok(())
+                }
             }),
         Action::new("type", "Text").icon("i:type").desc("Types text into whatever has focus.")
             .fields(json!([{"key": "text", "label": "Text", "type": "textarea"},
                            {"key": "enter", "label": "Press Enter after", "type": "toggle", "default": false}]))
             .on_press(move |ctx| {
-                let api = a_type.clone();
+                let kb = k_type.clone();
                 async move {
                     let text = ctx.str("text");
                     if !text.is_empty() {
-                        let cmd: Vec<String> = if cfg!(target_os = "macos") {
-                            vec!["osascript".into(), "-e".into(), format!("tell application \"System Events\" to keystroke \"{}\"", text.replace('"', "\\\""))]
+                        if cfg!(target_os = "macos") {
+                            run_cmd(&["osascript", "-e", &format!("tell application \"System Events\" to keystroke \"{}\"", text.replace('"', "\\\""))]).await?;
                         } else if cfg!(target_os = "windows") {
-                            K::sendkeys(&K::win_escape(&text))
+                            let cmd = K::sendkeys(&K::win_escape(&text));
+                            run_cmd(&cmd.iter().map(String::as_str).collect::<Vec<_>>()).await?;
                         } else {
-                            match key_tool(&api).as_str() {
-                                "wtype" => vec!["wtype".into(), text.clone()],
-                                "ydotool" => vec!["ydotool".into(), "type".into(), text.clone()],
-                                _ => vec!["xdotool".into(), "type".into(), "--clearmodifiers".into(), text.clone()],
-                            }
-                        };
-                        run(cmd).await?;
+                            kb.text(&text).await?;
+                        }
                     }
                     if ctx.bool("enter", false) {
-                        send_combo(&api, "enter").await?;
+                        kb.tap("enter").await?;
                     }
                     Ok(())
                 }

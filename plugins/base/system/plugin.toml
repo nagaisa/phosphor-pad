@@ -10,12 +10,13 @@ order = 40  # its place in lists
 # Settings → Plugins → System
 [[settings]]
 key = "key_tool"
-label = "Linux key tool"
+label = "Pressing keys (Linux)"
 type = "select"
 default = "auto"
-help = "Used for hotkeys and typing. On KDE or GNOME Wayland, install ydotool (and run ydotoold) to reach every app."
+help = "Used for hotkeys and typing. Phosphor's own keyboard needs no other program, only permission to use /dev/uinput. Automatic uses it on KDE and GNOME with Wayland when it's allowed to."
 options = [
   { value = "auto", label = "Automatic" },
+  { value = "builtin", label = "Phosphor's own keyboard" },
   { value = "xdotool", label = "xdotool (X11)" },
   { value = "wtype", label = "wtype (Sway, Hyprland)" },
   { value = "ydotool", label = "ydotool (any Wayland)" },

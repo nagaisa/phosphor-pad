@@ -67,6 +67,7 @@ More an action can have:
 | `background = true` | its live keys keep running on layouts nobody has open |
 | `suggest = true` | fields can ask the plugin for options |
 | `holds = "<setting>"` | with that setting on, a long press arrives as a press with `_press: "hold"` in its settings |
+| `momentary = true` or `"<setting>"` | its keys (or those with that setting on) send `_press: "down"` when a finger lands and `_press: "up"` when it lifts or the deck goes away. Presses from elsewhere, such as a Multi Action, have no `_press` |
 
 A plugin can also leave out `[[actions]]` and list its actions when it starts, in `ready`.
 

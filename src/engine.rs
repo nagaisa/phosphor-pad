@@ -231,12 +231,24 @@ struct Fader {
     pending: Option<(Arc<Client>, f64)>,
 }
 
+/// A finger on a momentary key.
+struct Finger {
+    action: String,
+    settings: Value,
+    key: Value,
+    client: Arc<Client>,
+    /// The press itself, still running or done
+    down: tokio::task::JoinHandle<()>,
+}
+
 #[derive(Default)]
 pub struct Engine {
     clients: Mutex<HashMap<String, Arc<Client>>>,
     pub states: Mutex<Map<String, Value>>,
     mounts: Mutex<HashMap<String, Mount>>,
     faders: Mutex<HashMap<String, Fader>>,
+    /// Momentary keys a finger is on: (deck, key) → what to tell when it lifts
+    fingers: Mutex<HashMap<(String, String), Finger>>,
     pub frames_made: AtomicU64,
     toggles_file: Mutex<Option<std::path::PathBuf>>,
     /// Something plugins are told about changed (see `status`).
@@ -266,8 +278,13 @@ impl Engine {
         self.clients.lock().insert(c.id.clone(), c);
         self.update_watched();
     }
-    pub fn remove_client(&self, id: &str) {
+    pub fn remove_client(&self, app: &Arc<App>, id: &str) {
         self.clients.lock().remove(id);
+        // a deck that goes away lets go of what it held
+        let held: Vec<String> = self.fingers.lock().keys().filter(|(c, _)| c == id).map(|(_, k)| k.clone()).collect();
+        for key in held {
+            self.finger_up(app, id, &key);
+        }
         self.update_watched();
     }
     /// After a deck connects, leaves, hides or comes back.
@@ -446,7 +463,7 @@ impl Engine {
         let sub = |v: &Value| v["action"].as_str().filter(|a| !a.is_empty()).map(|a| (a.to_string(), v["settings"].clone()));
         let is_toggle = key["toggle"].is_object();
         match kind {
-            "hold" | "double" => match sub(&key[kind]) {
+            "hold" | "double" | "down" => match sub(&key[kind]) {
                 Some((a, s)) => Some((a, s, false)),
                 // no special action: acts like a tap, though the action can tell (see Action::holds)
                 None => main().map(|(a, mut s)| {
@@ -468,7 +485,53 @@ impl Engine {
         }
     }
 
+    /// A finger lands on a momentary key. Its action hears `_press: "down"` now and `_press: "up"` later, with
+    /// the same settings, even if the key has changed or gone by then.
+    fn finger_down(&self, app: &Arc<App>, client: Arc<Client>, key_id: String) {
+        let Some((_, key)) = app.store.find_key(&key_id) else { return };
+        let Some((action, settings, _)) = self.pick_action(&key, "down") else { return };
+        let mut fingers = self.fingers.lock();
+        let std::collections::hash_map::Entry::Vacant(e) = fingers.entry((client.id.clone(), key_id.clone())) else { return };
+        let (app, a, s, k, c) = (app.clone(), action.clone(), settings.clone(), key.clone(), client.clone());
+        let down = tokio::spawn(async move {
+            let t0 = Instant::now();
+            let r = app.engine.run_action(&app, Run { action: &a, settings: s, key: k, client: Some(c.clone()), value: None }).await;
+            Self::feedback(&c, &key_id, &a, t0, r);
+        });
+        e.insert(Finger { action, settings, key, client, down });
+    }
+
+    fn finger_up(&self, app: &Arc<App>, client: &str, key_id: &str) {
+        let Some(f) = self.fingers.lock().remove(&(client.to_string(), key_id.to_string())) else { return };
+        let app = app.clone();
+        tokio::spawn(async move {
+            let _ = f.down.await; // never overtakes the press
+            let mut settings = f.settings;
+            settings["_press"] = json!("up");
+            if let Err(e) = app.engine.run_action(&app, Run { action: &f.action, settings, key: f.key, client: Some(f.client.clone()), value: None }).await {
+                tracing::warn!("{} let go: {e:#}", f.action);
+                f.client.send(&json!({"t": "toast", "message": format!("{e:#}"), "level": "error"}));
+            }
+        });
+    }
+
+    /// Tells the deck how a press went.
+    fn feedback(client: &Client, key_id: &str, action: &str, t0: Instant, r: Result<()>) {
+        let ms = (t0.elapsed().as_secs_f64() * 1000.0 * 10.0).round() / 10.0; // time the action took on this computer
+        tracing::debug!("press {action} on {key_id} from {}: {ms} ms{}", client.address, if r.is_err() { " (failed)" } else { "" });
+        client.send(&json!({"t": "feedback", "id": key_id, "ok": r.is_ok(), "ms": ms}));
+        if let Err(e) = r {
+            tracing::warn!("{action} on {key_id}: {e:#}");
+            client.send(&json!({"t": "toast", "message": format!("{e:#}"), "level": "error"}));
+        }
+    }
+
     pub fn press(&self, app: &Arc<App>, client: Arc<Client>, key_id: String, kind: &str) {
+        match kind {
+            "down" => return self.finger_down(app, client, key_id),
+            "up" => return self.finger_up(app, &client.id, &key_id),
+            _ => {}
+        }
         let Some((_, key)) = app.store.find_key(&key_id) else { return };
         let Some((action, settings, flip)) = self.pick_action(&key, kind) else { return };
         let app = app.clone();
@@ -483,16 +546,7 @@ impl Engine {
                 let on = !app.engine.toggle_on(&key_id);
                 app.engine.set_toggle(&key_id, on);
             }
-            let ms = (t0.elapsed().as_secs_f64() * 1000.0 * 10.0).round() / 10.0; // time the action took on this computer
-            tracing::debug!("press {action} on {key_id} from {}: {ms} ms{}", client.address, if r.is_err() { " (failed)" } else { "" });
-            match r {
-                Ok(()) => client.send(&json!({"t": "feedback", "id": key_id, "ok": true, "ms": ms})),
-                Err(e) => {
-                    tracing::warn!("{action} on {key_id}: {e:#}");
-                    client.send(&json!({"t": "feedback", "id": key_id, "ok": false, "ms": ms}));
-                    client.send(&json!({"t": "toast", "message": format!("{e:#}"), "level": "error"}));
-                }
-            }
+            Self::feedback(&client, &key_id, &action, t0, r);
         });
     }
 

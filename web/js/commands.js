@@ -35,6 +35,7 @@ const DESCRIBE = {
   'system.run': (s) => (s.command ? `RUN ${s.command}` : null),
   'system.open': (s) => (s.target ? `OPEN ${base(s.target)}` : null),
   'system.hotkey': (s) => (s.keys ? `KEYS ${s.keys}` : null),
+  'system.modifier': (s) => `KEY ${s.mod || 'ctrl'}`,
   'system.type': (s) => (s.text ? `TYPE ${quoteShort(s.text)}` : null),
   'system.volume': (s) => { const n = Number(s.step ?? 5); return { up: `VOLUME +${n}%`, down: `VOLUME -${n}%`, mute_on: 'VOLUME MUTE', mute_off: 'VOLUME UNMUTE', mute: 'VOLUME MUTE / UNMUTE', set: `VOLUME ${n}%` }[s.mode || 'up']; },
   'system.app-mute': (s, st) => `${muted(st) ? 'UNMUTE' : 'MUTE'} ${s.app || 'APP'}`,

@@ -16,13 +16,160 @@ default = "full"
 options = ["@alert-looks"]
 
 [[settings]]
+key = "temp_warn"
+label = "First CPU warning: from (°C)"
+type = "number"
+default = 85
+min = 0
+max = 110
+help = "A heads-up, below the second one. 0 is off."
+
+[[settings]]
+key = "temp_warn_style"
+label = "First CPU warning: show as"
+type = "select"
+default = "banner"
+options = ["@alert-looks"]
+
+[[settings]]
+key = "temp_warn_title"
+label = "First CPU warning: text"
+type = "text"
+default = "CPU getting hot"
+placeholder = "CPU getting hot"
+
+[[settings]]
+key = "temp_warn_sound"
+label = "First CPU warning: sound"
+type = "select"
+default = "none"
+options = [{ value = "none", label = "None" }, { value = "alarm", label = "Alarm" }]
+help = "Plays once, on every open deck."
+
+[[settings]]
+key = "temp_warn_test"
+label = "Try the first CPU warning"
+type = "button"
+from = "/p/alerts/test?level=temp_warn"
+text = "Show it"
+help = "As last saved. Goes away after 15 seconds."
+
+[[settings]]
 key = "temp"
-label = "CPU temperature (°C)"
+label = "Second CPU warning: from (°C)"
 type = "number"
 default = 95
 min = 0
 max = 110
-help = "Many processors run up to 95° under heavy load by design."
+help = "Takes the first one's place. 0 is off. Many processors run up to 95° under heavy load by design."
+
+[[settings]]
+key = "temp_style"
+label = "Second CPU warning: show as"
+type = "select"
+default = "same"
+options = [{ value = "same", label = "Same as the other alerts" }, "@alert-looks"]
+
+[[settings]]
+key = "temp_title"
+label = "Second CPU warning: text"
+type = "text"
+default = "CPU overheating"
+placeholder = "CPU overheating"
+
+[[settings]]
+key = "temp_sound"
+label = "Second CPU warning: sound"
+type = "select"
+default = "none"
+options = [{ value = "none", label = "None" }, { value = "alarm", label = "Alarm" }]
+help = "Plays once, on every open deck."
+
+[[settings]]
+key = "temp_test"
+label = "Try the second CPU warning"
+type = "button"
+from = "/p/alerts/test?level=temp"
+text = "Show it"
+help = "As last saved. Goes away after 15 seconds."
+
+[[settings]]
+key = "gpu_temp_warn"
+label = "First graphics card warning: from (°C)"
+type = "number"
+default = 85
+min = 0
+max = 110
+help = "A heads-up, below the second one. 0 is off."
+
+[[settings]]
+key = "gpu_temp_warn_style"
+label = "First graphics card warning: show as"
+type = "select"
+default = "banner"
+options = ["@alert-looks"]
+
+[[settings]]
+key = "gpu_temp_warn_title"
+label = "First graphics card warning: text"
+type = "text"
+default = "GPU getting hot"
+placeholder = "GPU getting hot"
+
+[[settings]]
+key = "gpu_temp_warn_sound"
+label = "First graphics card warning: sound"
+type = "select"
+default = "none"
+options = [{ value = "none", label = "None" }, { value = "alarm", label = "Alarm" }]
+help = "Plays once, on every open deck."
+
+[[settings]]
+key = "gpu_temp_warn_test"
+label = "Try the first graphics card warning"
+type = "button"
+from = "/p/alerts/test?level=gpu_temp_warn"
+text = "Show it"
+help = "As last saved. Goes away after 15 seconds."
+
+[[settings]]
+key = "gpu_temp"
+label = "Second graphics card warning: from (°C)"
+type = "number"
+default = 92
+min = 0
+max = 110
+help = "Takes the first one's place. 0 is off. The same temperature a System Monitor key shows, not the hotspot."
+
+[[settings]]
+key = "gpu_temp_style"
+label = "Second graphics card warning: show as"
+type = "select"
+default = "same"
+options = [{ value = "same", label = "Same as the other alerts" }, "@alert-looks"]
+
+[[settings]]
+key = "gpu_temp_title"
+label = "Second graphics card warning: text"
+type = "text"
+default = "GPU overheating"
+placeholder = "GPU overheating"
+
+[[settings]]
+key = "gpu_temp_sound"
+label = "Second graphics card warning: sound"
+type = "select"
+default = "none"
+options = [{ value = "none", label = "None" }, { value = "alarm", label = "Alarm" }]
+help = "Plays once, on every open deck."
+
+[[settings]]
+key = "gpu_temp_test"
+label = "Try the second graphics card warning"
+type = "button"
+from = "/p/alerts/test?level=gpu_temp"
+text = "Show it"
+help = "As last saved. Goes away after 15 seconds."
 
 [[settings]]
 key = "memory"

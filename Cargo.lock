@@ -1887,6 +1887,7 @@ name = "phosphor-system"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "libc",
  "parking_lot 0.13.0",
  "phosphor-sdk",
  "serde_json",

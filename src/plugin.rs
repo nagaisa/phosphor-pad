@@ -40,6 +40,9 @@ pub struct Action {
     /// A toggle setting that, when on, makes the deck tell a long press from a tap on this action's keys
     /// (with no long-press action of their own); the press arrives with `_press: "hold"` in its settings.
     pub holds: Option<String>,
+    /// Its keys tell when they're let go too: true, or the toggle setting that turns it on. They then send
+    /// `_press: "down"` and `_press: "up"` instead of one press (see Action::momentary in the SDK).
+    pub momentary: Value,
     pub process: Arc<Process>,
 }
 
@@ -58,7 +61,7 @@ impl Action {
             "id": self.full_id(), "plugin": self.plugin, "category": self.category, "name": self.name,
             "icon": self.icon, "description": self.description, "fields": fill.filled(&self.fields), "defaults": {},
             "size": [self.size.0, self.size.1], "fader": self.fader, "release": self.release,
-            "pressable": self.pressable, "live": self.live, "suggest": self.suggest, "holds": self.holds,
+            "pressable": self.pressable, "live": self.live, "suggest": self.suggest, "holds": self.holds, "momentary": self.momentary,
         })
     }
 }

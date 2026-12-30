@@ -53,7 +53,7 @@ fn parse_nvidia(text: &str) -> Option<Gpu> {
 /// AMD cards report through the kernel; NVIDIA's driver comes with a tool for it. The load jumps about, so an
 /// AMD card is asked a few times over a second and a half.
 pub async fn gpu(smooth: bool) -> Option<Gpu> {
-    if let Some(dev) = amd_card("/sys/class/drm") {
+    if let Some(dev) = amd_card(&drm()) {
         let mut g = read_amd(&dev);
         if smooth {
             let (mut sum, mut n) = (g.busy.unwrap_or(0.0), 1.0);
@@ -73,6 +73,33 @@ pub async fn gpu(smooth: bool) -> Option<Gpu> {
         tokio::time::sleep(Duration::from_millis(1500)).await;
     }
     parse_nvidia(&text)
+}
+
+fn drm() -> String {
+    std::env::var("PHOSPHOR_DRM").unwrap_or("/sys/class/drm".into())
+}
+
+/// An NVIDIA card that has gone to sleep, as in a laptop. Asking it anything would wake it.
+fn nvidia_asleep(root: &str) -> bool {
+    let cards: Vec<PathBuf> = std::fs::read_dir(root).into_iter().flatten().flatten().map(|e| e.path().join("device"))
+        .filter(|d| std::fs::read_to_string(d.join("vendor")).is_ok_and(|v| v.trim() == "0x10de")).collect();
+    !cards.is_empty() && cards.iter().all(|d| std::fs::read_to_string(d.join("power/runtime_status")).is_ok_and(|s| s.trim() == "suspended"))
+}
+
+/// The graphics card's temperature, for watching it all the time: NVIDIA's tool is asked only every half
+/// minute, and never while the card sleeps.
+pub async fn gpu_temperature() -> Option<f64> {
+    static NVIDIA: Mutex<Option<(Instant, Option<f64>)>> = Mutex::new(None);
+    if let Some(dev) = amd_card(&drm()) {
+        return read_amd(&dev).temp;
+    }
+    if let Some((at, t)) = *NVIDIA.lock()
+        && at.elapsed() < Duration::from_secs(30) {
+            return t;
+        }
+    let t = if nvidia_asleep(&drm()) { None } else { gpu(false).await.and_then(|g| g.temp) };
+    *NVIDIA.lock() = Some((Instant::now(), t));
+    t
 }
 
 // ───────────── network ─────────────
@@ -234,7 +261,7 @@ pub fn disk() -> Option<f64> {
 
 pub fn temperature() -> Option<f64> {
     let mut best: Option<f64> = None;
-    for e in std::fs::read_dir("/sys/class/thermal").ok()?.flatten() {
+    for e in std::fs::read_dir(std::env::var("PHOSPHOR_THERMAL").unwrap_or("/sys/class/thermal".into())).ok()?.flatten() {
         let p = e.path();
         if !p.file_name()?.to_string_lossy().starts_with("thermal_zone") {
             continue;

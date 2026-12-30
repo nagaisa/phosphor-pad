@@ -44,6 +44,16 @@ export function mediaPosition(m) {
   return pos;
 }
 
+const KEY_NAMES = { ctrl: 'Ctrl', shift: 'Shift', alt: 'Alt', super: 'Super', esc: 'Esc', up: '↑', down: '↓', left: '←', right: '→', kpplus: '+', kpminus: '−', kpmultiply: '×', kpdivide: '÷', kpdot: '.', kpenter: 'Enter',
+  pageup: 'Page Up', pagedown: 'Page Down', capslock: 'Caps Lock', numlock: 'Num Lock', volumeup: 'Volume Up', volumedown: 'Volume Down', playpause: 'Play / Pause' };
+/** What a Hotkey or Modifier Key without a title of its own says: "Ctrl + M", "7". */
+function comboTitle(k) {
+  if (k.action === 'system.modifier') return KEY_NAMES[k.settings?.mod || 'ctrl'];
+  if (k.action !== 'system.hotkey' || !k.settings?.keys) return '';
+  return String(k.settings.keys).trim().toLowerCase().replace(/\+$/, '+plus').split('+').map((p) => p.trim()).filter(Boolean)
+    .map((p) => KEY_NAMES[p] || (/^kp\d$/.test(p) ? p[2] : p === 'plus' ? '+' : p[0].toUpperCase() + p.slice(1))).join(' + ');
+}
+
 function keyTitle(k, st) {
   if (st.title !== undefined) return st.title;
   if (k.title) return k.title;
@@ -53,7 +63,7 @@ function keyTitle(k, st) {
   if (vts && k.settings?.[vts]) return String(k.settings[vts]).replace(/\.exp3\.json$/i, '');
   // a habit's name (its own line under the week's dots)
   if (k.action === 'todo.habit' && k.settings?.name) return k.settings.name;
-  return '';
+  return comboTitle(k);
 }
 
 /** A key label that sizes itself to the key and rolls/shrinks/wraps when it is too long. */
@@ -221,7 +231,9 @@ function drawKey(k, el) {
       title ? fitted('span.k-title', title, k, { maxR: 0.14, lines: 1 }) : null,
       h('span.k-val', {}, st.sub || `${v}%`)));
   } else {
-    const ic = kind === 'image' || (k.action === 'steam.game' && st.image && !k.icon) ? null : iconNode(iconValue); // a game's cover says enough
+    // a Hotkey with nothing else set shows its keys, large, like a key on a keyboard
+    const plain = title && !k.title && !k.icon && !st.icon && comboTitle(k);
+    const ic = plain || kind === 'image' || (k.action === 'steam.game' && st.image && !k.icon) ? null : iconNode(iconValue); // a game's cover says enough
     if (ic) parts.push(ic);
     const big = !ic && kind !== 'image'; // text-only key: the title is the main thing on it
     if (title) parts.push(fitted('span.k-title', title, k, big ? { maxR: 0.24, lines: 3 } : { maxR: 0.15, lines: 2 }));

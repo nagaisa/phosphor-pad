@@ -5,8 +5,9 @@ import { S, on, emit, setCatalog, page, keyById, saveNow } from './store.js';
 // the version of the web files this page was loaded with (the start page says)
 S.build = document.querySelector('meta[name="phosphor-build"]')?.content || null;
 import { tabList, layoutOf } from './tabs.js';
+import { createLayoutBar, tabOrder } from './layoutbar.js';
 import { api, Socket } from './api.js';
-import { h, iconBtn, toast, popMenu, modal, promptDialog, crtGlass } from './ui.js';
+import { h, iconBtn, toast, modal, promptDialog, crtGlass } from './ui.js';
 import { icon } from './icons.js';
 import { createDeck, livePointer, liveWheel, reloadPage } from './deck.js';
 import { reportProblem } from './api.js';
@@ -26,6 +27,7 @@ import { statusLine, notePress, noteFeedback } from './statusline.js';
 import { linkDown, linkUp, noteBye } from './offline.js';
 import { setAlerts, showRecent } from './alerts.js';
 import { openLyrics } from './lyrics.js';
+import { buzz } from './vibrate.js';
 import { openAlarm, openTimer } from './alarm.js';
 import { startIdle, vizKey } from './idle.js';
 import { onPacks, setPacks } from './packs.js';
@@ -78,7 +80,7 @@ function load(data) {
   if (!S.pageId || !S.deck.pages[S.pageId]) S.pageId = S.deck.pages[saved] ? saved : S.deck.home;
   applyTheme();
   if (S.mode === 'studio') enterStudio(); else if (!reopenEditor()) showDeck();
-  if (!socket) { socket = new Socket({ onMessage, onStatus, onBinary, onSend: (msg) => { perf.sent(msg); if (msg.t === 'press') notePress(msg.id, msg.kind); } }); perf.attachSocket(socket); socket.connect(); }
+  if (!socket) { socket = new Socket({ onMessage, onStatus, onBinary, onSend: (msg) => { perf.sent(msg); if (msg.t === 'press' && msg.kind !== 'up') notePress(msg.id, msg.kind); } }); perf.attachSocket(socket); socket.connect(); }
   if (S.mode === 'deck') offerWelcome(data.welcome);
 }
 
@@ -130,20 +132,22 @@ onArtTint(() => { applyTheme(); if (live) renderLive(); });
 let booted = false;
 const LONG_AWAY = 30000;
 
-const haptic = (ms) => { if (S.deck.theme.haptics) navigator.vibrate?.(ms); };
 
 // ───────────────────────── live deck ─────────────────────────
 
 function showDeck() {
   S.mode = 'deck';
-  const deck = createDeck({ onPointerDown: (e, k, cell, el) => livePointer(socket, haptic)(e, k, cell, el) });
+  const deck = createDeck({ onPointerDown: (e, k, cell, el) => livePointer(socket, buzz)(e, k, cell, el) });
   liveWheel(deck.grid, () => socket);
-  const bar = h('header.live-bar');
+  // the tabs keep their element, so the strip stays where it was; what's around them is redrawn
+  const tabs = createLayoutBar((pid) => { if (pid !== S.pageId) { navigate(pid); buzz('tap'); } });
+  const brand = h('div.lb-side'); const tools = h('div.lb-side');
+  const bar = h('header.live-bar', {}, brand, tabs.nav, h('div.grow'), tools);
   const peek = h('button.peek', { type: 'button', 'aria-label': 'Show menu', onClick: () => root.classList.toggle('bar-open') });
   const conn = h('div.conn', { role: 'status' }, h('i.spin'), h('span.conn-t', {}, 'Reconnecting…'));
   const status = h('div.live-status-slot');
   const root = h('div.live', {}, h('div.bgfx', { 'aria-hidden': 'true' }), bar, deck.root, status, peek, conn, h('div.nightfx', { 'aria-hidden': 'true' }), crtGlass());
-  live = { root, bar, deck, status };
+  live = { root, brand, tabs, tools, deck, status };
   attachEffects(root);
   app.replaceChildren(root);
   renderLive();
@@ -152,28 +156,6 @@ function showDeck() {
   if (!booted) { booted = true; startBoot(root); }
   perf.setOverlayHost(root);
   if (wasOffline && !S.connected) linkDown(root, socket); // back from the editor while still disconnected
-}
-
-/** Layouts as tabs in the top bar (Settings → Tabs). A folder is one tab that opens a menu of its layouts. */
-function layoutTabs() {
-  const d = S.deck;
-  const tabs = tabList(d);
-  if (tabs.reduce((n, e) => n + (e.folder ? e.pages.length : 1), 0) < 2 || d.theme.layoutTabs === false) return null;
-  const cur = layoutOf(d, S.pageId);
-  const go = (pid) => { if (pid !== S.pageId) { navigate(pid); haptic(8); } };
-  let fn = 0; // F1–F9 shortcuts, in tab order
-  const tab = (pid) => h(`button${pid === cur ? '.on' : ''}`, { type: 'button', onClick: () => go(pid) },
-    ++fn <= 9 ? h('kbd', {}, `F${fn}`) : null, h('span', {}, d.pages[pid].name));
-  const folderTab = (f) => {
-    const inside = f.pages.includes(cur) ? cur : null;
-    return h(`button.lb-fold${inside ? '.on' : ''}`, {
-      type: 'button', 'aria-haspopup': 'menu', title: f.name,
-      onClick: (e) => popMenu(e.currentTarget, [{ header: f.name },
-        ...f.pages.map((pid) => ({ label: d.pages[pid].name, ic: pid === d.home ? 'home' : 'grid', on: pid === cur, onClick: () => go(pid) }))], { cls: 'pop-looks' }),
-    }, icon('folder', 14), h('span', {}, f.name), inside ? [h('span.sep', {}, '›'), h('span.cur', {}, d.pages[inside].name)] : null, icon('chevron-down', 12));
-  };
-  return h('nav.lb-looks.lb-tabs', { 'aria-label': 'Layouts' },
-    tabs.map((e) => (e.folder ? (e.pages.length ? (fn += e.pages.length, folderTab(e)) : null) : tab(e))));
 }
 
 function renderLive() {
@@ -185,11 +167,14 @@ function renderLive() {
   live.root.classList.toggle('offline', !S.connected && !!socket);
   const crumbs = [];
   for (let cur = p; cur; cur = cur.parent ? S.deck.pages[cur.parent] : null) crumbs.unshift(cur);
-  live.bar.replaceChildren(
-    h('button.lb-brand', { type: 'button', title: 'Pages', onClick: pageMenu }, h('span.logo', { html: logo(16) }),
-      h('span.lb-crumbs', {}, h('span.dim', {}, '~'), crumbs.map((c) => [h('span.sep', {}, '/'), h('span', {}, c.name)])), icon('chevron-down', 14)),
-    layoutTabs() || "",
-    h('div.grow'),
+  // with tabs the open layout is marked there, and leaving its name out here keeps them from shifting
+  const tabbed = live.tabs.render();
+  live.brand.replaceChildren(
+    h('button.lb-brand', { type: 'button', title: 'All pages (M)', 'aria-label': 'All pages', onClick: pageMenu }, h('span.logo', { html: logo(16) }),
+      tabbed ? null : h('span.lb-crumbs', {}, h('span.dim', {}, '~'), crumbs.map((c) => [h('span.sep', {}, '/'), h('span', {}, c.name)])), icon('chevron-down', 14)));
+  live.tools.replaceChildren(
+    p.parent && S.deck.pages[p.parent] ? h('button.lb-up', { type: 'button', title: `Back to ${S.deck.pages[p.parent].name}`, 'aria-label': `Back to ${S.deck.pages[p.parent].name}`, onClick: goUp },
+      icon('chevron-left', 16), h('span', {}, p.name)) : '',
     iconBtn('edit', 'Edit (E)', () => enterStudio()),
     iconBtn(document.fullscreenElement ? 'shrink' : 'expand', 'Full screen (F)', fullscreen),
     iconBtn('settings', 'Settings', () => openSettings()));
@@ -222,15 +207,24 @@ function sendView(force = false) {
 }
 document.addEventListener('phosphor:idle', () => sendView());
 
+/** Every page: the layouts in the order of their tabs, under their folders, with their own pages below them. */
 function pageMenu() {
-  const close = () => { menu.remove(); scrim.remove(); };
-  const pages = [];
-  const walk = (parent, d) => { for (const p of Object.values(S.deck.pages).filter((q) => (q.parent || null) === parent)) { pages.push([p, d]); walk(p.id, d + 1); } };
-  walk(null, 0);
-  const menu = h('div.menu', {}, pages.map(([p, d]) => h(`button${p.id === S.pageId ? '.on' : ''}`, { type: 'button', style: { paddingLeft: `${12 + d * 16}px` }, onClick: () => { close(); navigate(p.id); } },
-    icon(p.id === S.deck.home ? 'home' : p.parent ? 'folder' : 'file', 14), p.name)));
-  const scrim = h('div.menu-scrim', { onPointerdown: close });
-  live.root.append(scrim, menu);
+  if (live.root.querySelector('.menu')) { closeMenu(); return; }
+  const d = S.deck;
+  const row = (p, depth) => h(`button${p.id === S.pageId ? '.on' : ''}`, { type: 'button', style: { paddingLeft: `${12 + depth * 18}px` }, onClick: () => { closeMenu(); navigate(p.id); } },
+    icon(p.id === d.home ? 'home' : p.parent ? 'corner' : 'grid', 14), h('span', {}, p.name));
+  const withPages = (id, depth) => [row(d.pages[id], depth), ...Object.values(d.pages).filter((q) => q.parent === id).flatMap((q) => withPages(q.id, depth + 1))];
+  const menu = h('div.menu', {}, tabList(d).map((e) => (!e.folder ? withPages(e, 0)
+    : e.pages.length ? [h('div.menu-head', {}, icon('folder', 13), e.name), e.pages.map((id) => withPages(id, 1))] : null)));
+  live.root.append(h('div.menu-scrim', { onPointerdown: closeMenu }), menu);
+  menu.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+}
+const closeMenu = () => live?.root.querySelectorAll('.menu, .menu-scrim').forEach((e) => e.remove());
+
+/** From a layout's own page to the one it belongs to. */
+function goUp() {
+  const up = page().parent;
+  if (S.history.at(-1) === up) back(); else navigate(up, false);
 }
 
 function navigate(id, push = true) {
@@ -342,7 +336,7 @@ function flash(id, ok) {
   if (!el) return;
   el.classList.remove('ok', 'bad'); void el.offsetWidth; el.classList.add(ok ? 'ok' : 'bad');
   setTimeout(() => el.classList.remove('ok', 'bad'), 600);
-  if (!ok) haptic(50);
+  if (!ok) buzz('fail');
 }
 
 /** Messages from the computer, timed by type while the profiler is on. */
@@ -479,16 +473,16 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'd') setDevicePref('debug', !devicePrefs().debug);
   else if (e.key === 'p') setDevicePref('profiler', !devicePrefs().profiler);
   else if (e.key === 'f') fullscreen();
+  else if (e.key === 'm') pageMenu();
+  else if (e.key === 'Escape' && live.root.querySelector('.menu')) closeMenu();
   else if (e.key === 'Escape' || e.key === 'Backspace') back();
   else if (/^F[1-9]$/.test(e.key) && S.deck.theme.layoutTabs !== false) {
-    const ids = tabList(S.deck).flatMap((t) => (t.folder ? t.pages : [t]));
-    const pid = ids[Number(e.key.slice(1)) - 1];
+    const pid = tabOrder(S.deck)[Number(e.key.slice(1)) - 1];
     if (pid) { e.preventDefault(); navigate(pid); }
   }
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-    const ids = tabList(S.deck).flatMap((t) => (t.folder ? t.pages : [t])); // in tab order
-    const i = ids.indexOf(layoutOf(S.deck, S.pageId)) + (e.key === 'ArrowRight' ? 1 : -1);
-    if (ids[i]) navigate(ids[i]);
+    const ids = tabOrder(S.deck); // round from the last to the first
+    navigate(ids[(ids.indexOf(layoutOf(S.deck, S.pageId)) + (e.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length]);
   }
 });
 

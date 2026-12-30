@@ -195,21 +195,24 @@ export function livePointer(socket, haptic) {
     const press = (kind) => {
       // Reload Page for this device works here, even while the connection to Phosphor is down
       if (kind === 'tap' && k.action === 'core.reload' && (k.settings?.where || 'this') === 'this') { reloadPage(); return; }
-      if (!socket.send(kind === 'tap' ? { t: 'press', id: k.id } : { t: 'press', id: k.id, kind })) el.dispatchEvent(new CustomEvent('offline', { bubbles: true }));
+      if (!socket.send(kind === 'tap' ? { t: 'press', id: k.id } : { t: 'press', id: k.id, kind })) kind !== 'up' && el.dispatchEvent(new CustomEvent('offline', { bubbles: true }));
     };
     el.classList.add('down');
     pressFx(el, e); stripsFlash();
-    haptic(10);
+    haptic('tap');
     let holdTimer = null; let held = false;
+    // a key that is down for as long as the finger is (a modifier, push to talk)
+    if (a && !k.hold && !k.double && !k.toggle && (a.momentary === true || k.settings?.[a.momentary] === true)) { holdDown(e, el, press); return; }
     const x0 = e.clientX; const y0 = e.clientY;
     // a long press: the key's own long-press action, or one its action handles itself (e.g. preview a sound)
     const holds = !!k.hold || !!(a?.holds && k.settings?.[a.holds] === true);
     if (holds) {
       el.style.setProperty('--hold-ms', `${HOLD_MS}ms`);
       el.classList.add('holding');
-      holdTimer = setTimeout(() => { held = true; el.classList.remove('holding'); el.classList.add('held'); haptic(30); press('hold'); }, HOLD_MS);
+      holdTimer = setTimeout(() => { held = true; el.classList.remove('holding'); el.classList.add('held'); haptic('hold'); press('hold'); }, HOLD_MS);
     }
     const done = (ev) => {
+      if (ev.pointerId !== e.pointerId) return; // another finger
       clearTimeout(holdTimer);
       el.classList.remove('down', 'holding', 'held');
       window.removeEventListener('pointerup', done);
@@ -218,17 +221,34 @@ export function livePointer(socket, haptic) {
       if (held || ev.type === 'pointercancel' || (!holds && !k.double)) return; // plain keys already sent
       if (!k.double) { press('tap'); return; }
       const waiting = pendingTap.get(k.id);
-      if (waiting) { clearTimeout(waiting); pendingTap.delete(k.id); haptic(15); press('double'); return; }
+      if (waiting) { clearTimeout(waiting); pendingTap.delete(k.id); haptic('double'); press('double'); return; }
       pendingTap.set(k.id, setTimeout(() => { pendingTap.delete(k.id); press('tap'); }, DOUBLE_MS));
     };
     // sliding off the key cancels a long press
-    const move = (ev) => { if (holdTimer && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 14) { clearTimeout(holdTimer); holdTimer = null; el.classList.remove('holding'); } };
+    const move = (ev) => { if (ev.pointerId === e.pointerId && holdTimer && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 14) { clearTimeout(holdTimer); holdTimer = null; el.classList.remove('holding'); } };
     window.addEventListener('pointerup', done);
     window.addEventListener('pointercancel', done);
     window.addEventListener('pointermove', move);
     if (!holds && !k.double) press('tap'); // nothing to wait for: send at once
   };
 }
+
+/** A press that lasts as long as the finger does. It also ends when the page is hidden or left, as the
+ *  finger lifting may never be heard then; if the connection goes, Phosphor lets go by itself. */
+function holdDown(e, el, press) {
+  press('down');
+  const up = (ev) => {
+    if (ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return;
+    if (ev.type === 'visibilitychange' && !document.hidden) return;
+    for (const t of UPS) window.removeEventListener(t, up);
+    document.removeEventListener('visibilitychange', up);
+    el.classList.remove('down');
+    press('up');
+  };
+  for (const t of UPS) window.addEventListener(t, up);
+  document.addEventListener('visibilitychange', up);
+}
+const UPS = ['pointerup', 'pointercancel', 'blur', 'pagehide'];
 
 /** What a fader or dial shows at v: a time for songs, otherwise a percentage. */
 function showLevel(k, el, v) {
@@ -286,7 +306,7 @@ function startFader(e, k, el, socket, haptic) {
   const show = (v) => {
     showLevel(k, el, v);
     const tick = Math.floor(v / (dial ? 4 : 10));
-    if (tick !== lastTick) { if (lastTick >= 0) haptic(3); lastTick = tick; }
+    if (tick !== lastTick) { if (lastTick >= 0) haptic('tick'); lastTick = tick; }
   };
   const move = (ev) => { if (ev.pointerId !== e.pointerId) return; const v = calc(ev); if (dial && !moved) return; show(v); send(v); };
   const up = (ev) => {

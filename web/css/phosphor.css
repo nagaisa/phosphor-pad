@@ -262,6 +262,20 @@ output { min-width: 40px; text-align: right; font-size: 12px; color: var(--dim);
 /* look tabs in the top bar */
 .lb-looks { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; margin-left: 6px; padding: 0; }
 .lb-looks::-webkit-scrollbar { display: none; }
+.lb-side { flex: none; display: flex; align-items: center; gap: 2px; min-width: 0; }
+/* the tabs stand in the full height of the bar, so a tap just above or below one still hits it */
+.lb-tabs { flex: 0 1 auto; height: 44px; align-items: center; overscroll-behavior-x: contain; --fl: 0px; --fr: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+.lb-tabs[hidden] { display: none; }
+.lb-tabs:not(.more-l, .more-r) { -webkit-mask-image: none; mask-image: none; }
+.lb-tabs.more-l { --fl: 28px; }
+.lb-tabs.more-r { --fr: 28px; }
+.lb-tabs button { position: relative; }
+.lb-tabs button::after { content: ''; position: absolute; inset: -8px 0; }
+.lb-up { display: flex; align-items: center; gap: 4px; height: 32px; max-width: 32vw; padding: 0 12px 0 6px; margin: 0 4px; border: 1px solid var(--line2); border-radius: 0; background: none; color: var(--tx); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
+.lb-up svg { flex: none; color: var(--accent); }
+.lb-up span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-up:hover { background: var(--ui2); }
 .lb-looks button { flex: none; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; border: 0; border-radius: 0; background: none; color: var(--dim); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; }
 .lb-looks button i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
 .lb-looks button:hover { color: var(--tx); }
@@ -280,9 +294,11 @@ output { min-width: 40px; text-align: right; font-size: 12px; color: var(--dim);
 .no-bar .peek { display: block; position: absolute; z-index: 9; top: 0; left: 0; right: 0; height: 16px; border: 0; background: none; cursor: pointer; }
 .menu-scrim { position: absolute; inset: 0; z-index: 19; }
 .menu { position: absolute; z-index: 20; top: calc(44px + env(safe-area-inset-top)); left: 8px; min-width: 220px; max-height: 70dvh; overflow: auto; padding: 4px; background: var(--ui1); border: 1px solid var(--line2); border-radius: 0px; box-shadow: 0 20px 50px -15px #000; animation: rise .14s; }
-.menu button { width: 100%; display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 12px; border: 0; border-radius: 0px; background: none; text-align: left; cursor: pointer; font-weight: 500; }
+.menu button { width: 100%; display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 12px; border: 0; border-radius: 0px; background: none; text-align: left; cursor: pointer; font-weight: 500; }
 .menu button:hover { background: var(--ui2); }
 .menu button.on { color: var(--accent); }
+.menu button svg, .menu-head svg { flex: none; }
+.menu-head { display: flex; align-items: center; gap: 7px; padding: 10px 12px 4px; color: var(--dim); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .conn { position: absolute; z-index: 30; left: 50%; top: 56px; transform: translate(-50%, -10px); display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 0px; background: var(--ui2); border: 1px solid var(--line2); font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 .offline .conn { opacity: 1; transform: translate(-50%, 0); }
 .live:not(.offline) > .conn .spin { animation: none; }
@@ -1652,3 +1668,7 @@ html[data-light="on"] .strips { --sc: #161616; }
 .alm-days button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .dialog .alm-when { margin: 10px 0 0; text-align: center; }
 @media (max-height: 420px) { .alm-time .alm-num { padding: 0; font-size: 34px; } .alm-step { min-height: 34px; } .alm-days { margin-top: 8px; } }
+
+/* Settings → Device → Vibration: a key to try it on */
+.feel { position: relative; width: 116px; height: 116px; margin: 4px 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.feel .key { width: 100%; height: 100%; }

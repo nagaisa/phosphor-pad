@@ -14,7 +14,7 @@ See also: [every action](ACTIONS.md) · [setting up apps and devices](SETUP.md) 
 - **Welcome guide:** opens the first time a new deck is used, and again from **Settings → About**. Everything you choose in it applies right away and can be changed later. If you reload or lose the page halfway, the same device carries on where it was; other devices go straight to the deck. Skipping or closing it ends it for every device.
 - **Deck:**
   - Tap keys.
-  - Use the top bar to switch layouts (or `F1`–`F9` / `←` `→`), and `Esc` to go back. `D` shows the debug overlay, `P` the profiler.
+  - Use the top bar to switch layouts (or `F1`–`F9` / `←` `→`), and `Esc` to go back. When the tabs don't all fit, swipe the strip or turn the mouse wheel over it; it stays where you left it. On a folder's page, a button at the right of the bar goes back up. The button at the left (or `M`) lists every page. `D` shows the debug overlay, `P` the profiler.
   - Faders: drag, or scroll over them with a mouse wheel.
   - **Dials:** any fader can be a round dial instead (the key's settings → **Appearance → Control → Dial**). Drag around it to turn it; touching it doesn't make it jump. Fits a single key.
   - Keys can also have a **long press** (hold for half a second; a bar fills along the bottom) and a **double tap** action, and can be **toggles** that switch on and off with each tap.
@@ -35,6 +35,7 @@ See also: [every action](ACTIONS.md) · [setting up apps and devices](SETUP.md) 
 - **Settings → Sounds:** the sounds you uploaded. See [Alerts](#alerts).
 - **Settings → Device** (each device separately):
   - **Key size:** keys stretch a little wider or taller to fill the whole screen. Or keep them square, or go by the look's key shape.
+  - **Vibration:** how long a press vibrates and in which style: Single, Key (also when you let go), Double, Heartbeat or Purr. Android only: iPhones and iPads don't allow it. Phones can block it in silent or night mode.
   - **Visualizer:** frame rate (Auto adapts to how well the device keeps up), drawing quality and smooth motion.
 - **Settings → Debugging:**
   - **Previews** of everything the deck can show, on that device: any alert look with any kind of alert (timer, system warning, Twitch live or raid, calendar, phone call, to-do, news, headset), on every screen, three at once, or every look in turn; the notifications; every boot screen; every disconnected screen for any reason; and the idle screens.

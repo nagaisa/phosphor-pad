@@ -109,6 +109,7 @@ export const GLYPHS = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+  corner: '<path d="M6 4v9h12"/><path d="m14 9 4 4-4 4"/>',
   'chevron-left': '<path d="m15 18-6-6 6-6"/>',
   plug: '<path d="M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8z"/>',
   wifi: '<path d="M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M12 20h.01"/>',
@@ -132,7 +133,7 @@ export const GLYPHS = {
 };
 
 /** Names shown in the icon picker (key icons). */
-export const PICKER = Object.keys(GLYPHS).filter((n) => !['check', 'x', 'chevron-down', 'chevron-right', 'chevron-left', 'more', 'grip', 'undo', 'redo', 'expand', 'shrink', 'search', 'logout', 'archive', 'palette', 'plug', 'wifi', 'info', 'clipboard'].includes(n));
+export const PICKER = Object.keys(GLYPHS).filter((n) => !['check', 'x', 'chevron-down', 'chevron-right', 'chevron-left', 'corner', 'more', 'grip', 'undo', 'redo', 'expand', 'shrink', 'search', 'logout', 'archive', 'palette', 'plug', 'wifi', 'info', 'clipboard'].includes(n));
 
 export function svg(name, size = 18, stroke = 2) {
   const inner = GLYPHS[name] || GLYPHS.smile;

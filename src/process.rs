@@ -581,6 +581,7 @@ pub fn action_from(proc: &Arc<Process>, category: &str, a: &Value) -> Option<Act
         id: id.into(), plugin: proc.id.clone(), category: category.into(), name: text("name", id), icon: text("icon", "i:plug"),
         description: text("description", ""), fields: if a["fields"].is_array() { a["fields"].clone() } else { json!([]) }, size: (side(0), side(1)),
         fader: a["fader"] == true, release: a["release"] == true, pressable: a["pressable"] != false, live: a["live"] == true,
-        background: a["background"] == true, suggest: a["suggest"] == true, holds: a["holds"].as_str().map(String::from), process: proc.clone(),
+        background: a["background"] == true, suggest: a["suggest"] == true, holds: a["holds"].as_str().map(String::from),
+        momentary: a["momentary"].clone(), process: proc.clone(),
     })
 }

@@ -43,11 +43,22 @@ A program can't simply press keys on Linux, so Phosphor uses one of these. It pi
 |---|---|---|
 | X11, any desktop | `xdotool` | |
 | Wayland: Sway, Hyprland, River and similar | `wtype` | |
-| Wayland: KDE Plasma, GNOME | `ydotool` | version 1.0 or newer; its service, `ydotoold`, has to be running, and needs permission to use `/dev/uinput` |
+| Wayland: KDE Plasma, GNOME | Phosphor's own keyboard | nothing to install, but it needs permission to use `/dev/uinput` (below) |
+| the same, without that permission | `ydotool` | version 1.0 or newer; its service, `ydotoold`, has to be running, and needs permission to use `/dev/uinput` |
 
 Debian 12 and Ubuntu 24.04 have a `ydotool` that's too old, and Debian 13 has none. On those you'd have to build a newer one yourself, or use X11.
 
-On Wayland, `xdotool` only reaches older apps that run through XWayland. `ydotool` presses keys by their place on a US keyboard, so with another keyboard layout, typed text can come out wrong.
+Steam's and KDE Connect's packages often give you that permission already. If not, this does, for whoever is logged in at the computer. Programs you run can then press keys too:
+
+```
+echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/60-phosphor-keyboard.rules
+sudo udevadm control --reload
+sudo udevadm trigger --action=change /dev/uinput
+```
+
+Then restart Phosphor. Holding a **Modifier Key** or a Hotkey down works with all of these except `wtype`, where a modifier only goes with Phosphor's own Hotkeys.
+
+On Wayland, `xdotool` only reaches older apps that run through XWayland. `ydotool` and Phosphor's own keyboard press keys by their place on a US keyboard, so with another keyboard layout, typed text can come out wrong. The own keyboard types only what's on a US keyboard: no é or emoji.
 
 ## Distributions
 

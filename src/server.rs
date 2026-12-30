@@ -904,7 +904,7 @@ async fn ws_session(app: Arc<App>, socket: WebSocket, addr: SocketAddr) {
     }
     let _ = last;
     writer.abort();
-    app.engine.remove_client(&client.id);
+    app.engine.remove_client(&app, &client.id);
     tracing::info!("deck from {} disconnected after {}s", client.address, client.connected.elapsed().as_secs());
 }
 

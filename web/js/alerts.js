@@ -1,5 +1,6 @@
 // Alerts over the deck: system warnings (hazard colours) and finished timers (the deck's colour).
 // The server keeps the list; dismissing one on any device dismisses it everywhere.
+import { buzzAlert } from './vibrate.js';
 import { viewTheme } from './looks.js';
 import { S } from './store.js';
 import { api, reportProblem } from './api.js';
@@ -238,7 +239,7 @@ export function setAlerts(all = []) {
     if (preview?.again) preview.close(); // one shown again from the recent list would cover the new one
     for (const a of added) if (a.sound) { stopSound(playing.get(a.id)); playing.set(a.id, playAlertSound(a)); }
     wakeUp();
-    if (S.deck?.theme.haptics) navigator.vibrate?.([80, 60, 80]);
+    buzzAlert();
   }
   const editing = S.mode === 'studio' || show === 'small'; // never cover the editor (or a device set to small)
   const sig = JSON.stringify([editing, list]);
