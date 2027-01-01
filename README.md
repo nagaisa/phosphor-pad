@@ -226,7 +226,6 @@ After changing `web/`, reload the deck. After changing Rust code, build again an
 
 `cargo test --workspace` runs the Rust tests.
 
-**To publish a release,** set `version` in `Cargo.toml`, build once so `Cargo.lock` follows, commit and push both, then push a tag with the same version: `git tag v0.2.0 && git push origin v0.2.0`. GitHub tests, builds and publishes it ([release.yml](.github/workflows/release.yml)).
 
 ## AI use / slopcode warning
 
