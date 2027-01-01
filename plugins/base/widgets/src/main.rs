@@ -1,5 +1,7 @@
 //! Live keys that show information: clock, computer stats, counter and stopwatch.
 
+mod fans;
+
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -8,8 +10,9 @@ use parking_lot::Mutex;
 
 use serde_json::{json, Value};
 
+use fans::{Controls, Fans, Which};
 use phosphor_sensors as sensors;
-use phosphor_sdk::{now_secs, num, Action, Ctx, PluginApi, RouteResponse};
+use phosphor_sdk::{now_secs, num, Action, Ctx, PluginApi, RouteResponse, Storage};
 
 fn uptime() -> Option<f64> {
     std::fs::read_to_string("/proc/uptime").ok()?.split_whitespace().next()?.parse().ok()
@@ -74,7 +77,7 @@ struct Reading {
     alert: bool,
 }
 
-async fn stat(ctx: Ctx) -> anyhow::Result<()> {
+async fn stat(ctx: Ctx, fans: Arc<Fans>) -> anyhow::Result<()> {
     let kind = ctx.str("stat");
     let path = ctx.str("path").trim().to_string();
     let home = std::env::var("HOME").unwrap_or("/".into());
@@ -86,6 +89,8 @@ async fn stat(ctx: Ctx) -> anyhow::Result<()> {
     let mut net = sensors::NetMeter::default();
     net.read();
     let mut history: Vec<f64> = vec![];
+    let which = Which::of(&kind);
+    let mut fans_changed = fans.watch();
     loop {
         ctx.rest().await; // nobody looking: no need to measure
         let mut wait = 3000;
@@ -153,6 +158,11 @@ async fn stat(ctx: Ctx) -> anyhow::Result<()> {
                 r = percent(v, "CPU", 90.0);
             }
         }
+        let full = which.and_then(|w| fans.left(w));
+        if let Some(left) = full {
+            r.sub = left.map_or("FANS MAX".into(), |s| format!("FANS {}:{:02}", s.ceil() as u64 / 60, s.ceil() as u64 % 60));
+            wait = 1000;
+        }
         if let Some(v) = r.value {
             history.push(v);
             if history.len() > 24 {
@@ -167,11 +177,34 @@ async fn stat(ctx: Ctx) -> anyhow::Result<()> {
             "view": if kind == "net" || kind == "gpu_power" { "text" } else { "meter" }, "big": r.big, "sub": r.sub, "value": r.value.as_ref().map(scaled),
             "history": if graph && r.value.is_some() { json!(history.iter().map(scaled).collect::<Vec<_>>()) } else { Value::Null },
             "alert": if r.alert { json!(true) } else { Value::Null },
+            "active": if full.is_some() { json!(true) } else { Value::Null },
         }));
         if wait > 0 {
-            tokio::time::sleep(Duration::from_millis(wait)).await;
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_millis(wait)) => {}
+                _ = fans_changed.changed(), if which.is_some() => {}
+            }
         }
     }
+}
+
+/// A long press on a temperature key: its fans to full speed, or back. Taps do nothing.
+async fn fans_pressed(ctx: Ctx, fans: Arc<Fans>) -> anyhow::Result<()> {
+    let Some(w) = Which::of(&ctx.str("stat")).filter(|_| ctx.str("_press") == "hold" && ctx.bool("fans", false)) else { return Ok(()) };
+    let minutes = ctx.f64("fans_minutes", 10.0).clamp(0.0, 1440.0);
+    let f = fans.clone();
+    if !tokio::task::spawn_blocking(move || f.toggle(w, (minutes > 0.0).then_some(minutes * 60.0))).await?? {
+        ctx.toast(&format!("{} fans back to normal", w.name()), "info");
+        return Ok(());
+    }
+    ctx.toast(&format!("{} fans to full speed {}", w.name(), if minutes > 0.0 { format!("for {minutes} min. Hold again to stop") } else { "until you hold it again".into() }), "success");
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(12)).await; // they take a while to get there
+        if let Ok(Some(m)) = tokio::task::spawn_blocking(move || fans.too_slow(w)).await {
+            ctx.toast(&m, "warn");
+        }
+    });
+    Ok(())
 }
 
 fn main() {
@@ -183,6 +216,9 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
         let v = tokio::task::spawn_blocking(summary).await.unwrap_or_else(|_| json!({}));
         Ok(RouteResponse { status: 200, content_type: "application/json".into(), body: serde_json::to_vec(&v)?, cache: None })
     });
+    let fans = Fans::new(Controls::from_env(), Storage::open(api.data_dir.join("fans.json")));
+    api.task(fans.clone().run());
+    let (f1, f2) = (fans.clone(), fans);
     let (a1, a2, a3, a4) = (api.clone(), api.clone(), api.clone(), api.clone());
     vec![
         Action::new("clock", "Clock").icon("i:clock").desc("Shows the time and/or date.")
@@ -216,9 +252,15 @@ fn setup(api: &Arc<PluginApi>) -> Vec<Action> {
                     {"value": "net", "label": "Network: down and up"}, {"value": "net_down", "label": "Network: download"}, {"value": "net_up", "label": "Network: upload"},
                     {"value": "disk", "label": "Storage: used"}, {"value": "disk_free", "label": "Storage: free"}, {"value": "uptime", "label": "Uptime"}]},
                 {"key": "path", "label": "Drive or folder", "type": "text", "suggest": true, "placeholder": "Home folder", "only": {"stat": ["disk", "disk_free"]},
-                 "help": "Pick a drive or network folder from the list (it has to be connected to show up there), or type a folder."}]))
+                 "help": "Pick a drive or network folder from the list (it has to be connected to show up there), or type a folder."},
+                {"key": "fans", "label": "Hold for full fan speed", "type": "toggle", "default": false, "only": {"stat": ["temp", "gpu_temp"]},
+                 "help": "A long press runs the CPU's or graphics card's fans at full speed; another puts them back. The graphics card needs LACT. CPU fans work on Dell and Alienware computers, after a small setup: see Fans in docs/SETUP.md."},
+                {"key": "fans_minutes", "label": "Full speed for (minutes)", "type": "number", "default": 10, "min": 0, "max": 1440, "only": {"stat": ["temp", "gpu_temp"], "fans": [true]},
+                 "help": "0 keeps going until you hold the key again."}]))
+            .holds_when("fans")
+            .on_press(move |ctx| fans_pressed(ctx, f1.clone()))
             .on_suggest(|field, _| if field == "path" { sensors::mounts() } else { vec![] })
-            .on_mount(|ctx| async move { stat(ctx).await }),
+            .on_mount(move |ctx| stat(ctx, f2.clone())),
         Action::new("counter", "Counter").icon("i:hash").desc("Counts presses. Keys with the same name share a count.")
             .fields(json!([
                 {"key": "step", "label": "Add per press", "type": "number", "default": 1, "help": "0 makes a reset key."},

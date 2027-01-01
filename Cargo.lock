@@ -1567,7 +1567,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "axum",
@@ -1606,7 +1606,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-alerts"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "parking_lot 0.13.0",
  "phosphor-sdk",
@@ -1618,7 +1618,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-arctis"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "futures-util",
@@ -1632,7 +1632,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-autolayout"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "parking_lot 0.13.0",
@@ -1644,7 +1644,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-calendar"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1660,7 +1660,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-chatterino"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "hex",
@@ -1673,7 +1673,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-core"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "phosphor-sdk",
@@ -1684,7 +1684,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-discord"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1701,7 +1701,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-displays"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "futures-util",
@@ -1713,7 +1713,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-golive"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "parking_lot 0.13.0",
@@ -1725,7 +1725,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-kdeconnect"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "futures-util",
@@ -1740,7 +1740,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-lights"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -1755,7 +1755,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-media"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1778,7 +1778,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-news"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1792,7 +1792,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-notify"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1808,7 +1808,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-obs"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -1824,7 +1824,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-scenes"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "phosphor-sdk",
@@ -1834,7 +1834,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-sdk"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -1850,7 +1850,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-sensors"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "parking_lot 0.13.0",
  "phosphor-sdk",
@@ -1860,7 +1860,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-soundboard"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "parking_lot 0.13.0",
@@ -1872,7 +1872,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-steam"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1884,7 +1884,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-system"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "libc",
@@ -1896,7 +1896,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-timers"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1909,7 +1909,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-todo"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1920,7 +1920,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-twitch"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1936,7 +1936,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-visualizer"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "parking_lot 0.13.0",
@@ -1949,7 +1949,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-vtubestudio"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "futures-util",
@@ -1963,7 +1963,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-weather"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1976,7 +1976,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-web"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "phosphor-sdk",
@@ -1986,7 +1986,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-widgets"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1999,7 +1999,7 @@ dependencies = [
 
 [[package]]
 name = "phosphor-ytmusic"
-version = "0.1.0"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "hex",

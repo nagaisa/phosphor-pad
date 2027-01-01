@@ -2,7 +2,7 @@
 
 Most keys work as soon as you add them. These need a few minutes first:
 
-[Discord](#discord) · [YouTube Music](#youtube-music) · [Twitch](#twitch) · [Chatterino](#chatterino) · [Soundboard](#soundboard) · [Govee lights](#govee-lights)
+[Discord](#discord) · [YouTube Music](#youtube-music) · [Twitch](#twitch) · [Chatterino](#chatterino) · [Soundboard](#soundboard) · [Govee lights](#govee-lights) · [Fans](#fans)
 
 ## Discord
 
@@ -83,3 +83,23 @@ The soundboard plays sounds into **Phosphor Mic**, a virtual microphone that car
 4. **Segments:** set how many separately lit parts the light has in the plugin settings. The **Segment test** in **Settings → Debugging → Govee lights** lights them one at a time to count. Gradients, cover colours and Music Mirror use the light's streaming mode, the same one Govee's PC sync uses. It's unofficial, so not every light supports it. If the colours come out upside down, turn on **Segments count from the top**.
 
 Phosphor talks to the lights with Govee's LAN API: small UDP messages on ports 4001–4003, only on your network. If another app (such as Home Assistant) already listens on port 4002, the keys can't show the light's state until it lets go (Phosphor keeps trying), but commands still work.
+
+## Fans
+
+A **System Monitor** key showing the CPU's or graphics card's temperature can run those fans at full speed: turn on **Hold for full fan speed** on the key, then hold it. The key lights up and counts down (or says FANS MAX) until the time is up or you hold it again. Phosphor writes down how the fans were set first, and puts that back afterwards, also when it stops. If it was killed meanwhile, it does so the next time it starts.
+
+**Graphics card (AMD, NVIDIA):** install [LACT](https://github.com/ilya-zlobintsev/LACT) and start its service. Your user must be allowed to use it (`admin_group` or `admin_user` in `/etc/lact/config.yaml`; administrators usually are). Only the fan setting is changed.
+
+**CPU and case fans:** Dell and Alienware computers with fan boost in Linux's `alienware-wmi` driver. `cat /sys/class/hwmon/hwmon*/fan1_boost` shows a number if yours has it. Only root may change it until you add a rule, once:
+
+```
+sudo tee /etc/udev/rules.d/60-phosphor-fans.rules >/dev/null <<'RULE'
+ACTION!="remove", SUBSYSTEM=="hwmon", ATTR{name}=="alienware_wmi", RUN+="/bin/sh -c 'chgrp wheel /sys%p/fan*_boost; chmod g+w /sys%p/fan*_boost'"
+RULE
+sudo udevadm control --reload
+sudo udevadm trigger --action=change --subsystem-match=hwmon
+```
+
+This lets administrators (the group `wheel`; on Debian and Ubuntu write `sudo` instead) change the fan boost, and nothing else. To undo it, delete the file and restart the computer. If the fans don't get near full speed, Phosphor says so: some models only listen in certain power modes, and fans you've put in yourself can have a lower top speed than the computer thinks.
+
+The graphics card part has been tried on an AMD card. The CPU part follows the driver's documentation, but hasn't been tried on real fans yet, so reports are welcome.

@@ -53,7 +53,7 @@ Good to know:
 ## Widgets
 
 - **Clock.**
-- **System Monitor:** CPU load and temperature, memory, graphics card (load, temperature, memory, power), network speed, uptime, and storage used or free on any drive or network folder. Graphics cards: AMD, or NVIDIA with `nvidia-smi`. A drive that isn't there shows NOT CONNECTED.
+- **System Monitor:** CPU load and temperature, memory, graphics card (load, temperature, memory, power), network speed, uptime, and storage used or free on any drive or network folder. Graphics cards: AMD, or NVIDIA with `nvidia-smi`. A drive that isn't there shows NOT CONNECTED. With **Hold for full fan speed** on, a long press on a CPU or graphics card temperature key runs those fans at full speed for a set time, or until you hold it again; see [Fans](SETUP.md#fans).
 - **Counter** and **Stopwatch**.
 
 ## Audio Visualizer
